@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="リアルレジスター" />
+  <meta name="theme-color" content="#1E293B" />
+  <title>リアルレジスター | REAL REGISTER</title>
+
+  <!-- 同期的にアプリアイコン(512x512 / 180x180 PNG)とManifestを生成して設定 -->
+  <script>
+    (function () {
+      function roundedRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function drawRegisterIcon(size) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // 1. 背景：不透明なディープスレートネイビーの縦グラデーション＋上部ハイライト
+        ctx.save();
+        ctx.beginPath();
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, 512);
+        bgGrad.addColorStop(0, '#243447');
+        bgGrad.addColorStop(1, '#16202C');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        const radGrad = ctx.createRadialGradient(256, 90, 20, 256, 160, 280);
+        radGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+        radGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = radGrad;
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.restore();
+
+        // 2. 左上：レシート用紙（ギザギザ上端＋印字ライン3本）
+        ctx.save();
+        ctx.beginPath();
+        const rx = 104, ry = 76, rw = 108, rh = 124;
+        ctx.moveTo(rx, ry + 12);
+        const teeth = 6;
+        const tw = rw / teeth;
+        for (let i = 0; i < teeth; i++) {
+          ctx.lineTo(rx + i * tw + tw / 2, ry);
+          ctx.lineTo(rx + (i + 1) * tw, ry + 12);
+        }
+        ctx.lineTo(rx + rw, ry + rh);
+        ctx.lineTo(rx, ry + rh);
+        ctx.closePath();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.stroke();
+        ctx.restore();
+
+        // レシート印字ライン（3本）
+        const lineWidths = [68, 52, 62];
+        lineWidths.forEach((lw, idx) => {
+          ctx.save();
+          ctx.beginPath();
+          roundedRectPath(ctx, rx + 20, ry + 34 + idx * 24, lw, 10, 5);
+          ctx.fillStyle = '#94A3B8';
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // 3. 右上：金額表示ディスプレイスタンド
+        // 支柱ネック
+        ctx.save();
+        ctx.beginPath();
+        roundedRectPath(ctx, 308, 164, 42, 42, 6);
+        ctx.fillStyle = '#334155';
+        ctx.fill();
+        ctx.restore();
+
+        // ディスプレイ外枠
+        ctx.save();
+        ctx.beginPath();
+        roundedRectPath(ctx, 244, 82, 170, 90, 16);
+        ctx.fillStyle = '#1E293B';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#475569';
+        ctx.stroke();
+        ctx.restore();
+
+        // ミントグリーン液晶画面
+        ctx.save();
+        ctx.beginPath();
+        roundedRectPath(ctx, 258, 96, 142, 62, 10);
+        ctx.fillStyle = '#A7F3D0';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#065F46';
+        ctx.stroke();
+        ctx.restore();
+
+        // 液晶テキスト「¥100」
+        ctx.save();
+        ctx.beginPath();
+        ctx.fillStyle = '#064E3B';
+        ctx.font = '900 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('¥100', 329, 128);
+        ctx.restore();
+
+        // 4. 中段：レジ本体外装（オフホワイト＋下部ベベル）
+        // レシート差し込みスリット影
+        ctx.save();
+        ctx.beginPath();
+        roundedRectPath(ctx, 92, 188, 132, 16, 8);
+        ctx.fillStyle = '#1E293B';
+        ctx.fill();
+        ctx.restore();
+
+        // 本体下部ベベル
+        ctx.save();
+        ctx.beginPath();
+        roundedRectPath(ctx, 76, 198, 360, 178, 24);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.fill();
+        ctx.restore();
+
+        // 本体メイン面
+        ctx.save();
+        ctx.beginPath();
+        roundedRectPath(ctx, 76, 194, 360, 168, 24);
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fill();
+        ctx.restore();
+
+        // キーパッド凹みエリア
+        ctx.save();
+        ctx.beginPath();
+        roundedRectPath(ctx, 106, 212, 300, 134, 16);
+        ctx.fillStyle = '#DCE4EE';
+        ctx.fill();
+        ctx.restore();
+
+        // 3列 × 3行 キーパッド
+        const cols = 3, rows = 3;
+        const gapX = 14, gapY = 12;
+        const padX = 18, padY = 14;
+        const keyW = (300 - padX * 2 - gapX * (cols - 1)) / cols;
+        const keyH = (134 - padY * 2 - gapY * (rows - 1)) / rows;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const kx = 106 + padX + c * (keyW + gapX);
+            const ky = 212 + padY + r * (keyH + gapY);
+            const isPayKey = (r === 2 && c === 2);
+
+            // キー下影
+            ctx.save();
+            ctx.beginPath();
+            roundedRectPath(ctx, kx, ky + 4, keyW, keyH, 8);
+            ctx.fillStyle = isPayKey ? '#047857' : '#94A3B8';
+            ctx.fill();
+            ctx.restore();
+
+            // キー上面
+            ctx.save();
+            ctx.beginPath();
+            roundedRectPath(ctx, kx, ky, keyW, keyH, 8);
+            ctx.fillStyle = isPayKey ? '#10B981' : '#FFFFFF';
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // 5. 下段：キャッシュドロワー（安定感のある広めの台座）
+        // ドロワー下唇
+        ctx.save();
+        ctx.beginPath();
+        roundedRectPath(ctx, 56, 374, 400, 82, 18);
+        ctx.fillStyle = '#334155';
+        ctx.fill();
+        ctx.restore();
+
+        // ドロワー本体
+        ctx.save();
+        ctx.beginPath();
+        roundedRectPath(ctx, 56, 366, 400, 76, 16);
+        ctx.fillStyle = '#475569';
+        ctx.fill();
+        ctx.restore();
+
+        // 中央のシルバー取っ手（ピル型）
+        ctx.save();
+        ctx.beginPath();
+        roundedRectPath(ctx, 196, 392, 120, 22, 11);
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fill();
+        ctx.restore();
+
+        // 鍵穴アクセント
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(366, 403, 9, 0, Math.PI * 2);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(366, 403, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#1E293B';
+        ctx.fill();
+        ctx.restore();
+
+        if (size === 512) return canvas.toDataURL('image/png');
+
+        const scaled = document.createElement('canvas');
+        scaled.width = size;
+        scaled.height = size;
+        const sctx = scaled.getContext('2d');
+        sctx.imageSmoothingEnabled = true;
+        sctx.imageSmoothingQuality = 'high';
+        sctx.drawImage(canvas, 0, 0, size, size);
+        return scaled.toDataURL('image/png');
+      }
+
+      const icon512 = drawRegisterIcon(512);
+      const icon180 = drawRegisterIcon(180);
+      window.__APP_ICONS__ = { icon512, icon180 };
+
+      function addLink(rel, href, sizes) {
+        const link = document.createElement('link');
+        link.rel = rel;
+        link.href = href;
+        if (sizes) link.sizes = sizes;
+        document.head.appendChild(link);
+      }
+
+      addLink('apple-touch-icon', icon180, '180x180');
+      addLink('icon', icon180, '180x180');
+
+      const manifest = {
+        name: 'リアルレジスター',
+        short_name: 'リアルレジスター',
+        display: 'standalone',
+        background_color: '#1E293B',
+        theme_color: '#1E293B',
+        icons: [
+          { src: icon180, sizes: '180x180', type: 'image/png', purpose: 'any' },
+          { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      addLink('manifest', manifestUrl);
+    })();
+  </script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Roboto+Mono:wght@500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <!-- ZXing UMD (BarcodeDetector非対応環境向けフォールバック) -->
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+
+  <style>
+    :root {
+      --bg-chassis: #F4F5F7;
+      --bg-panel: #E6E9EF;
+      --bezel-dark: #1E293B;
+      --lcd-bg: #14261E;
+      --lcd-text: #86EFAC;
+      --pos-green: #15803D;
+      --pos-green-dark: #14532D;
+      --pos-red: #DC2626;
+      --pos-red-dark: #991B1B;
+      --pos-blue: #1D4ED8;
+      --pos-blue-dark: #1E3A8A;
+      --pos-amber: #D97706;
+      --pos-amber-dark: #92400E;
+    }
+
+    body {
+      font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif;
+      background-color: var(--bg-chassis);
+      color: #1B2430;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-settings {
+      font-family: 'BIZ UDPGothic', 'Hiragino Kaku Gothic ProN', sans-serif;
+      line-height: 2.2;
+    }
+
+    .font-mono-num {
+      font-family: 'Roboto Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 高コントラストなルビ表示 */
+    ruby {
+      ruby-position: over;
+    }
+    ruby rt {
+      font-size: 0.58em;
+      font-weight: 700;
+      color: #1B2430;
+      letter-spacing: 0.02em;
+    }
+    .ruby-on-dark ruby rt,
+    .key-green ruby rt,
+    .key-blue ruby rt,
+    .key-red ruby rt,
+    .key-amber ruby rt,
+    header ruby rt {
+      color: #FFFFFF;
+    }
+
+    /* 物理キー風の立体ボタン */
+    .key-btn {
+      position: relative;
+      transition: transform 0.06s ease, background-color 0.12s ease;
+      border-bottom-width: 4px;
+      user-select: none;
+    }
+    .key-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      border-bottom-width: 1px;
+      margin-top: 3px;
+    }
+    .key-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .key-white { background-color: #FFFFFF; border-color: #CBD5E1; color: #1B2430; }
+    .key-white:hover:not(:disabled) { background-color: #F8FAFC; }
+    .key-gray { background-color: #E2E8F0; border-color: #94A3B8; color: #1B2430; }
+    .key-gray:hover:not(:disabled) { background-color: #CBD5E1; }
+    .key-green { background-color: var(--pos-green); border-color: var(--pos-green-dark); color: #FFFFFF; }
+    .key-green:hover:not(:disabled) { background-color: #166534; }
+    .key-red { background-color: var(--pos-red); border-color: var(--pos-red-dark); color: #FFFFFF; }
+    .key-red:hover:not(:disabled) { background-color: #B91C1C; }
+    .key-blue { background-color: var(--pos-blue); border-color: var(--pos-blue-dark); color: #FFFFFF; }
+    .key-blue:hover:not(:disabled) { background-color: #1E40AF; }
+    .key-amber { background-color: var(--pos-amber); border-color: var(--pos-amber-dark); color: #FFFFFF; }
+    .key-amber:hover:not(:disabled) { background-color: #B45309; }
+
+    /* 黒緑系POS液晶ディスプレイ */
+    .pos-lcd {
+      background-color: var(--lcd-bg);
+      border: 4px solid var(--bezel-dark);
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.75);
+      color: var(--lcd-text);
+    }
+
+    /* スキャンガイド＆フラッシュ */
+    @keyframes laserSweep {
+      0%, 100% { top: 24%; opacity: 0.8; }
+      50% { top: 76%; opacity: 1; }
+    }
+    .scan-laser {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      height: 2px;
+      background: #EF4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.95);
+      animation: laserSweep 2s ease-in-out infinite;
+    }
+
+    @keyframes scanSuccessFlash {
+      0% { box-shadow: inset 0 0 0 6px #4ADE80; }
+      100% { box-shadow: inset 0 0 0 0 rgba(74, 222, 128, 0); }
+    }
+    .scan-flash-green {
+      animation: scanSuccessFlash 0.45s ease-out;
+    }
+
+    @keyframes icTap {
+      0% { transform: translateY(0) scale(1); }
+      45% { transform: translateY(-20px) scale(0.96); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    .ic-tapping {
+      animation: icTap 0.42s ease-in-out;
+    }
+
+    /* 感熱紙レシート */
+    .thermal-receipt {
+      background: #FFFFFF;
+      position: relative;
+      box-shadow: 0 6px 20px rgba(30, 41, 59, 0.14);
+    }
+    .thermal-receipt::before,
+    .thermal-receipt::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background-size: 14px 8px;
+    }
+    .thermal-receipt::before {
+      top: -8px;
+      background-image: linear-gradient(135deg, transparent 50%, #FFFFFF 50%), linear-gradient(225deg, transparent 50%, #FFFFFF 50%);
+    }
+    .thermal-receipt::after {
+      bottom: -8px;
+      background-image: linear-gradient(45deg, transparent 50%, #FFFFFF 50%), linear-gradient(315deg, transparent 50%, #FFFFFF 50%);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #E2E8F0; }
+    ::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- カスタム決済音（音声・動画）再生用の非表示要素 -->
+  <audio id="hidden-audio-player" class="hidden" playsinline></audio>
+  <video id="hidden-video-player" class="hidden" playsinline></video>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[90%] max-w-md"></div>
+
+  <!-- =========================================================
+       1. スタート画面（モード選択）
+       ========================================================= -->
+  <section id="screen-home" class="flex-1 flex flex-col items-center justify-between p-4 sm:p-8 bg-[#F4F5F7]">
+    <div class="w-full max-w-xl flex-1 flex flex-col items-center justify-center">
+      <!-- アプリアイコン＋タイトル -->
+      <div class="flex flex-col items-center mb-8">
+        <img id="home-app-icon" src="" alt="リアルレジスター アイコン" class="w-24 h-24 sm:w-28 sm:h-28 rounded-[24px] shadow-lg border-2 border-[#CBD5E1] mb-3" />
+        <h1 class="text-3xl sm:text-4xl font-black tracking-wider text-[#1E293B]">リアルレジスター</h1>
+        <p class="font-mono-num text-xs sm:text-sm font-bold tracking-[0.28em] text-[#475569] mt-1">REAL REGISTER</p>
+      </div>
+
+      <!-- 3つのモードカード -->
+      <div class="w-full flex flex-col gap-3.5">
+        <!-- 1. てんいんさんもーど -->
+        <button onclick="App.goToRegister()" class="key-btn key-green w-full rounded-2xl p-5 flex items-center justify-between text-left">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 bg-white/15 rounded-xl flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 48 48" fill="none" class="w-9 h-9">
+                <rect x="8" y="18" width="32" height="18" rx="4" stroke="#FFFFFF" stroke-width="3"/>
+                <rect x="14" y="10" width="20" height="8" rx="2" stroke="#FFFFFF" stroke-width="3"/>
+                <line x1="14" y1="25" x2="22" y2="25" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+                <line x1="14" y1="30" x2="22" y2="30" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+                <rect x="28" y="23" width="6" height="8" rx="1.5" fill="#FFFFFF"/>
+                <path d="M12 36H36V40C36 41.1 35.1 42 34 42H14C12.9 42 12 41.1 12 40V36Z" fill="#FFFFFF"/>
+              </svg>
+            </div>
+            <div>
+              <div class="text-2xl sm:text-3xl font-black tracking-wide">てんいんさんもーど</div>
+              <div class="text-xs sm:text-sm text-emerald-100 font-bold mt-0.5">ばーこーどを よみとって おかいけい</div>
+            </div>
+          </div>
+          <svg viewBox="0 0 24 24" fill="none" class="w-7 h-7 shrink-0">
+            <path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <!-- 2. せるふれじもーど（じゅんびちゅう） -->
+        <button disabled class="key-btn key-gray w-full rounded-2xl p-4 sm:p-5 flex items-center justify-between text-left border-2 border-[#CBD5E1]">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 bg-white rounded-xl flex items-center justify-center shrink-0 border border-[#CBD5E1]">
+              <svg viewBox="0 0 48 48" fill="none" class="w-9 h-9 text-[#64748B]">
+                <path d="M10 14H15L19 32H35L39 18H17" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="21" cy="38" r="2.5" fill="currentColor"/>
+                <circle cx="33" cy="38" r="2.5" fill="currentColor"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xl sm:text-2xl font-black text-[#475569]">せるふれじもーど</span>
+                <span class="bg-[#CBD5E1] text-[#1E293B] text-xs font-bold px-2.5 py-0.5 rounded-md">じゅんびちゅう</span>
+              </div>
+              <div class="text-xs text-[#64748B] font-bold mt-0.5">じぶんで おかいけい する もーど</div>
+            </div>
+          </div>
+        </button>
+
+        <!-- 3. 詳細設定（ルビ付き） -->
+        <button onclick="App.openParentGate()" class="key-btn key-white w-full rounded-2xl p-4 sm:p-5 flex items-center justify-between text-left border-2 border-[#CBD5E1] font-settings">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 bg-[#F1F5F9] rounded-xl flex items-center justify-center shrink-0 border border-[#CBD5E1]">
+              <svg viewBox="0 0 24 24" fill="none" class="w-7 h-7 text-[#1E293B]">
+                <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2.2"/>
+                <path d="M8 11V7C8 4.79 9.79 3 12 3C14.21 3 16 4.79 16 7V11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <div class="text-xl sm:text-2xl font-bold text-[#1B2430]">
+                <ruby>詳細<rt>しょうさい</rt></ruby><ruby>設定<rt>せってい</rt></ruby>
+              </div>
+              <div class="text-xs text-[#475569] font-bold">
+                <ruby>保護者<rt>ほごしゃ</rt></ruby>の<ruby>方<rt>かた</rt></ruby>が<ruby>商品<rt>しょうひん</rt></ruby>や<ruby>決済<rt>けっさい</rt></ruby><ruby>音<rt>おん</rt></ruby>を<ruby>設定<rt>せってい</rt></ruby>します
+              </div>
+            </div>
+          </div>
+          <svg viewBox="0 0 24 24" fill="none" class="w-6 h-6 text-[#475569] shrink-0">
+            <path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="w-full max-w-xl text-center pt-5 text-xs font-mono-num text-[#64748B]">
+      REAL REGISTER POS SYSTEM
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2. てんいんさんもーど（レジ画面）
+       ========================================================= -->
+  <section id="screen-register" class="hidden flex-1 flex flex-col h-screen max-h-screen overflow-hidden bg-[#E6E9EF]">
+    <!-- 上部POSステータスバー -->
+    <header class="bg-[#1E293B] text-white px-3 py-2 sm:px-4 flex items-center justify-between shrink-0 border-b-2 border-[#0F172A]">
+      <div class="flex items-center gap-3">
+        <span class="bg-[#15803D] text-white text-xs font-black px-2.5 py-1 rounded">てんいんさん</span>
+        <span id="pos-clock" class="font-mono-num text-xs sm:text-sm text-[#CBD5E1] hidden sm:inline"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="SoundEngine.toggleMute()" class="px-3 py-1.5 rounded-lg bg-[#334155] hover:bg-[#475569] text-xs font-bold flex items-center gap-1.5 border border-[#64748B]">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" class="w-4 h-4 text-[#86EFAC]">
+            <path d="M11 5L6 9H3V15H6L11 19V5Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M15.5 8.5C16.5 9.5 17 10.7 17 12C17 13.3 16.5 14.5 15.5 15.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" class="hidden w-4 h-4 text-[#94A3B8]">
+            <path d="M11 5L6 9H3V15H6L11 19V5Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+            <line x1="22" y1="9" x2="16" y2="15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="16" y1="9" x2="22" y2="15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span id="label-sound-state">おと オン</span>
+        </button>
+        <button onclick="App.exitToHome()" class="key-btn key-red px-4 py-1.5 rounded-lg text-sm font-black">
+          おわり
+        </button>
+      </div>
+    </header>
+
+    <!-- レジ本体メインエリア -->
+    <div class="flex-1 flex flex-col lg:flex-row gap-2.5 p-2.5 overflow-y-auto lg:overflow-hidden">
+      <!-- 左ユニット：常時カメラリーダー ＋ ぶもん＆テンキー -->
+      <div class="w-full lg:w-[44%] flex flex-col gap-2.5 shrink-0 lg:h-full">
+        <!-- カメラバーコードリーダー -->
+        <div class="bg-[#FFFFFF] rounded-xl p-2.5 border border-[#CBD5E1] shadow-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-xs font-black text-[#1E293B]">
+              <svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 text-[#1D4ED8]">
+                <path d="M4 7V5C4 4.45 4.45 4 5 4H7M17 4H19C19.55 4 20 4.45 20 5V7M20 17V19C20 19.55 19.55 20 19 20H17M7 20H5C4.45 20 4 19.55 4 19V17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="7" y1="9" x2="7" y2="15" stroke="currentColor" stroke-width="2"/>
+                <line x1="11" y1="9" x2="11" y2="15" stroke="currentColor" stroke-width="2.5"/>
+                <line x1="15" y1="9" x2="15" y2="15" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+              <span>ばーこーど りーだー</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="ScannerManager.togglePower('reg-video', Register.onBarcodeDetected, { oneShot: false })" id="btn-reg-cam-power" class="px-2.5 py-1 rounded bg-[#1E293B] text-white text-[11px] font-bold">
+                かめら オフ
+              </button>
+              <button onclick="ScannerManager.switchCamera()" class="px-2.5 py-1 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#CBD5E1] text-[11px] font-bold text-[#1E293B]">
+                かめらきりかえ
+              </button>
+            </div>
+          </div>
+
+          <!-- カメラ映像枠 -->
+          <div id="reg-cam-box" class="relative w-full h-36 sm:h-44 bg-[#0F172A] rounded-lg overflow-hidden border-2 border-[#1E293B] flex items-center justify-center">
+            <video id="reg-video" class="w-full h-full object-cover" autoplay playsinline muted></video>
+            <div id="reg-laser-overlay" class="hidden pointer-events-none absolute inset-0">
+              <div class="absolute inset-4 border border-white/40 rounded"></div>
+              <div class="scan-laser"></div>
+            </div>
+            <span id="reg-cam-pill" class="absolute bottom-2 left-2 bg-black/70 text-[#86EFAC] text-[10px] font-bold px-2 py-0.5 rounded-full">
+              じゅんびちゅう
+            </span>
+            <div id="reg-cam-fallback" class="hidden absolute inset-0 bg-[#1E293B]/92 flex flex-col items-center justify-center text-white p-3 text-center">
+              <p id="reg-cam-status" class="text-xs text-[#CBD5E1] font-bold mb-2">かめらは ていしちゅう です</p>
+              <button onclick="ScannerManager.start('reg-video', Register.onBarcodeDetected, { oneShot: false })" class="key-btn key-blue px-3 py-1.5 rounded-lg text-xs font-bold">
+                かめらを つける
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ぶもんボタン＆テンキー -->
+        <div class="bg-[#FFFFFF] rounded-xl p-2.5 border border-[#CBD5E1] shadow-sm flex-1 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between bg-[#F1F5F9] border border-[#CBD5E1] rounded-lg px-3 py-1.5">
+            <span class="text-xs font-bold text-[#475569]">ねだん にゅうりょく</span>
+            <span id="keypad-display" class="font-mono-num text-xl font-bold text-[#1E293B]">0 <span class="text-xs font-sans">えん</span></span>
+          </div>
+
+          <!-- 6部門ボタン -->
+          <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-1.5">
+            <button onclick="Register.pressDept('おかし', 120)" class="key-btn key-white border border-[#CBD5E1] rounded-lg py-1.5 px-1 flex flex-col items-center gap-0.5">
+              <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5 text-[#D97706]"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2.2"/><circle cx="9.5" cy="10" r="1.2" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="11.5" cy="14.5" r="1.2" fill="currentColor"/></svg>
+              <span class="text-[11px] font-black">おかし</span>
+            </button>
+            <button onclick="Register.pressDept('のみもの', 150)" class="key-btn key-white border border-[#CBD5E1] rounded-lg py-1.5 px-1 flex flex-col items-center gap-0.5">
+              <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5 text-[#1D4ED8]"><path d="M8 7H16L15 20H9L8 7Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 7L14 3H17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              <span class="text-[11px] font-black">のみもの</span>
+            </button>
+            <button onclick="Register.pressDept('くだもの', 180)" class="key-btn key-white border border-[#CBD5E1] rounded-lg py-1.5 px-1 flex flex-col items-center gap-0.5">
+              <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5 text-[#DC2626]"><path d="M12 7C9 7 6.5 9.5 6.5 13.5C6.5 17.5 9 20 12 20C15 20 17.5 17.5 17.5 13.5C17.5 9.5 15 7 12 7Z" stroke="currentColor" stroke-width="2.2"/><path d="M12 7V4M12 4C13.5 3.5 15 4 15.5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              <span class="text-[11px] font-black">くだもの</span>
+            </button>
+            <button onclick="Register.pressDept('おべんとう', 450)" class="key-btn key-white border border-[#CBD5E1] rounded-lg py-1.5 px-1 flex flex-col items-center gap-0.5">
+              <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5 text-[#15803D]"><rect x="4" y="6" width="16" height="12" rx="2.5" stroke="currentColor" stroke-width="2.2"/><line x1="12" y1="6" x2="12" y2="18" stroke="currentColor" stroke-width="2"/><line x1="12" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="2"/></svg>
+              <span class="text-[11px] font-black">おべんとう</span>
+            </button>
+            <button onclick="Register.pressDept('おもちゃ', 300)" class="key-btn key-white border border-[#CBD5E1] rounded-lg py-1.5 px-1 flex flex-col items-center gap-0.5">
+              <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5 text-[#7C3AED]"><polygon points="12,3 14.8,8.8 21,9.6 16.5,14 17.6,20.2 12,17.2 6.4,20.2 7.5,14 3,9.6 9.2,8.8" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              <span class="text-[11px] font-black">おもちゃ</span>
+            </button>
+            <button onclick="Register.pressDept('ざっか', 200)" class="key-btn key-white border border-[#CBD5E1] rounded-lg py-1.5 px-1 flex flex-col items-center gap-0.5">
+              <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5 text-[#475569]"><path d="M6 9H18L19 20H5L6 9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 9V7C9 5.34 10.34 4 12 4C13.66 4 15 5.34 15 7V9" stroke="currentColor" stroke-width="2.2"/></svg>
+              <span class="text-[11px] font-black">ざっか</span>
+            </button>
+          </div>
+
+          <!-- テンキー＋機能キー -->
+          <div class="grid grid-cols-4 gap-1.5">
+            <button onclick="Register.pressNum('7')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-lg font-bold">7</button>
+            <button onclick="Register.pressNum('8')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-lg font-bold">8</button>
+            <button onclick="Register.pressNum('9')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-lg font-bold">9</button>
+            <button onclick="Register.clearNum()" class="key-btn key-red rounded-lg py-2 font-mono-num text-base font-bold">C</button>
+
+            <button onclick="Register.pressNum('4')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-lg font-bold">4</button>
+            <button onclick="Register.pressNum('5')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-lg font-bold">5</button>
+            <button onclick="Register.pressNum('6')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-lg font-bold">6</button>
+            <button onclick="Register.pressNum('00')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-base font-bold">00</button>
+
+            <button onclick="Register.pressNum('1')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-lg font-bold">1</button>
+            <button onclick="Register.pressNum('2')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-lg font-bold">2</button>
+            <button onclick="Register.pressNum('3')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-lg font-bold">3</button>
+            <button onclick="Register.pressNum('0')" class="key-btn key-gray rounded-lg py-2 font-mono-num text-lg font-bold">0</button>
+
+            <button onclick="Register.applyDiscount('percent10')" class="key-btn key-amber rounded-lg py-2 text-[11px] font-black">10%びき</button>
+            <button onclick="Register.applyDiscount('yen50')" class="key-btn key-amber rounded-lg py-2 text-[11px] font-black">50えんびき</button>
+            <button onclick="Register.openDrawerOnly()" class="key-btn key-white border border-[#CBD5E1] rounded-lg py-2 text-[11px] font-black text-[#1E293B]">れじをあける</button>
+            <button onclick="Register.confirmManualEntry()" class="key-btn key-blue rounded-lg py-2 text-xs font-black">とうろく</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右ユニット：LCDディスプレイ ＋ おかいあげりすと ＋ かいけい -->
+      <div class="w-full lg:w-[56%] flex flex-col gap-2.5 flex-1 lg:h-full min-h-[360px]">
+        <div id="pos-lcd-panel" class="pos-lcd rounded-xl p-3 sm:p-4 shrink-0 flex flex-col gap-2">
+          <div class="flex items-center justify-between border-b border-[#2D4237] pb-1.5 text-xs sm:text-sm">
+            <span id="lcd-last-name" class="font-bold text-[#A7F3D0] truncate pr-2">しょうひんを よみとってください</span>
+            <span id="lcd-last-price" class="font-mono-num font-bold text-[#A7F3D0] shrink-0"></span>
+          </div>
+          <div class="flex items-end justify-between">
+            <div>
+              <div class="text-[11px] text-[#6EE7B7] font-bold">てんすう</div>
+              <div class="font-mono-num text-2xl sm:text-3xl font-bold leading-none mt-0.5">
+                <span id="lcd-total-count">0</span><span class="text-sm font-sans ml-1">てん</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <div id="lcd-discount-badge" class="hidden text-[11px] text-[#FCD34D] font-bold mb-0.5"></div>
+              <div class="text-[11px] text-[#6EE7B7] font-bold">ごうけい</div>
+              <div class="font-mono-num text-3xl sm:text-5xl font-bold leading-none tracking-tight mt-0.5">
+                ¥<span id="lcd-total-price">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] shadow-sm flex-1 flex flex-col overflow-hidden">
+          <div class="bg-[#F1F5F9] px-3.5 py-2 border-b border-[#CBD5E1] flex items-center justify-between shrink-0">
+            <span class="text-xs font-black text-[#1E293B]">おかいあげ りすと</span>
+            <button onclick="Register.clearAll()" class="text-xs font-bold text-[#DC2626] hover:underline">ぜんぶけす</button>
+          </div>
+          <div id="reg-cart-list" class="flex-1 overflow-y-auto p-2.5 flex flex-col gap-2"></div>
+        </div>
+
+        <button id="btn-go-checkout" onclick="App.goToPayment()" disabled class="key-btn key-green w-full rounded-xl py-4 text-2xl sm:text-3xl font-black tracking-widest flex items-center justify-center gap-3 shrink-0">
+          <span>かいけい</span>
+          <svg viewBox="0 0 24 24" fill="none" class="w-7 h-7">
+            <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       3. お支払い方法の選択＆決済画面
+       ========================================================= -->
+  <section id="screen-payment" class="hidden flex-1 flex flex-col min-h-screen bg-[#F4F5F7]">
+    <header class="bg-[#1E293B] text-white px-3 py-2.5 sm:px-5 flex items-center justify-between shrink-0 border-b-2 border-[#0F172A]">
+      <button onclick="App.backToRegister()" class="key-btn key-white px-4 py-1.5 rounded-lg text-sm font-black flex items-center gap-1.5">
+        <svg viewBox="0 0 24 24" fill="none" class="w-4 h-4"><path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>もどる</span>
+      </button>
+      <span class="text-base sm:text-lg font-black tracking-wide">おしはらい</span>
+      <button onclick="App.exitToHome()" class="key-btn key-red px-4 py-1.5 rounded-lg text-sm font-black">
+        おわり
+      </button>
+    </header>
+
+    <div class="flex-1 flex flex-col items-center justify-center p-4 max-w-3xl mx-auto w-full">
+      <div id="pay-summary-bar" class="w-full pos-lcd rounded-xl px-5 py-3.5 mb-5 flex items-center justify-between">
+        <span class="text-sm sm:text-base font-bold text-[#A7F3D0]">おしはらい ごうけい</span>
+        <span class="font-mono-num text-3xl sm:text-5xl font-bold">¥<span id="pay-total-amount">0</span></span>
+      </div>
+
+      <!-- 3A. お支払い方法3択 -->
+      <div id="pay-view-select" class="w-full flex flex-col gap-4">
+        <p class="text-center text-base sm:text-lg font-black text-[#1E293B]">おしはらい ほうほうを えらんでください</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <button onclick="Payment.selectMethod('cash')" class="key-btn key-white border-2 border-[#CBD5E1] rounded-2xl p-6 flex flex-col items-center gap-3">
+            <div class="w-20 h-20 rounded-2xl bg-[#FEF3C7] flex items-center justify-center">
+              <svg viewBox="0 0 64 64" fill="none" class="w-14 h-14">
+                <rect x="8" y="20" width="38" height="24" rx="4" fill="#FFFFFF" stroke="#D97706" stroke-width="3.5"/>
+                <circle cx="27" cy="32" r="6" stroke="#D97706" stroke-width="3"/>
+                <circle cx="46" cy="40" r="11" fill="#FDE68A" stroke="#B45309" stroke-width="3.5"/>
+                <text x="46" y="45" text-anchor="middle" fill="#92400E" font-size="13" font-weight="bold">¥</text>
+              </svg>
+            </div>
+            <span class="text-2xl font-black text-[#1E293B]">げんきん</span>
+          </button>
+
+          <button onclick="Payment.selectMethod('barcode')" class="key-btn key-white border-2 border-[#CBD5E1] rounded-2xl p-6 flex flex-col items-center gap-3">
+            <div class="w-20 h-20 rounded-2xl bg-[#FEE2E2] flex items-center justify-center">
+              <svg viewBox="0 0 64 64" fill="none" class="w-14 h-14">
+                <rect x="18" y="8" width="28" height="48" rx="5" fill="#FFFFFF" stroke="#DC2626" stroke-width="3.5"/>
+                <line x1="25" y1="24" x2="25" y2="38" stroke="#1E293B" stroke-width="2.5"/>
+                <line x1="30" y1="24" x2="30" y2="38" stroke="#1E293B" stroke-width="3.5"/>
+                <line x1="35" y1="24" x2="35" y2="38" stroke="#1E293B" stroke-width="2"/>
+                <line x1="39" y1="24" x2="39" y2="38" stroke="#1E293B" stroke-width="2.5"/>
+                <line x1="22" y1="31" x2="42" y2="31" stroke="#DC2626" stroke-width="2"/>
+              </svg>
+            </div>
+            <span class="text-2xl font-black text-[#1E293B]">ばーこーど</span>
+          </button>
+
+          <button onclick="Payment.selectMethod('card')" class="key-btn key-white border-2 border-[#CBD5E1] rounded-2xl p-6 flex flex-col items-center gap-3">
+            <div class="w-20 h-20 rounded-2xl bg-[#DBEAFE] flex items-center justify-center">
+              <svg viewBox="0 0 64 64" fill="none" class="w-14 h-14">
+                <rect x="8" y="16" width="48" height="32" rx="5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="3.5"/>
+                <rect x="14" y="25" width="10" height="8" rx="1.5" fill="#FBBF24" stroke="#B45309" stroke-width="2"/>
+                <path d="M40 27C42 29 42 35 40 37" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M45 24C48.5 27.5 48.5 36.5 45 40" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="text-2xl font-black text-[#1E293B]">かーど</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3B. げんきん決済 -->
+      <div id="pay-view-cash" class="hidden w-full bg-[#FFFFFF] rounded-2xl border border-[#CBD5E1] shadow-sm p-4 sm:p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+          <button onclick="Payment.backToSelect()" class="text-xs sm:text-sm font-bold text-[#1D4ED8] hover:underline">◀ おしはらい ほうほうを えらびなおす</button>
+          <span class="text-xs font-black text-[#475569]">げんきん</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 bg-[#F1F5F9] rounded-xl p-3 border border-[#CBD5E1]">
+          <div class="text-center">
+            <div class="text-xs font-bold text-[#475569]">あずかり</div>
+            <div class="font-mono-num text-2xl sm:text-3xl font-bold text-[#1E293B]">¥<span id="cash-deposit">0</span></div>
+          </div>
+          <div class="text-center border-l border-[#CBD5E1]">
+            <div class="text-xs font-bold text-[#475569]">おつり</div>
+            <div id="cash-change-display" class="font-mono-num text-2xl sm:text-3xl font-bold text-[#15803D]">¥0</div>
+          </div>
+        </div>
+
+        <!-- 硬貨 -->
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <button onclick="Payment.addCash(1)" class="key-btn key-white border border-[#CBD5E1] rounded-xl p-2 flex flex-col items-center gap-1">
+            <svg viewBox="0 0 44 44" class="w-10 h-10"><circle cx="22" cy="22" r="19" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2.5"/><text x="22" y="27" text-anchor="middle" fill="#374151" font-size="14" font-weight="bold">1</text></svg>
+            <span class="text-xs font-bold">1えん</span>
+          </button>
+          <button onclick="Payment.addCash(5)" class="key-btn key-white border border-[#CBD5E1] rounded-xl p-2 flex flex-col items-center gap-1">
+            <svg viewBox="0 0 44 44" class="w-10 h-10"><circle cx="22" cy="22" r="19" fill="#FDE047" stroke="#CA8A04" stroke-width="2.5"/><circle cx="22" cy="22" r="5" fill="#FFFFFF" stroke="#CA8A04" stroke-width="2"/></svg>
+            <span class="text-xs font-bold">5えん</span>
+          </button>
+          <button onclick="Payment.addCash(10)" class="key-btn key-white border border-[#CBD5E1] rounded-xl p-2 flex flex-col items-center gap-1">
+            <svg viewBox="0 0 44 44" class="w-10 h-10"><circle cx="22" cy="22" r="19" fill="#D97706" stroke="#92400E" stroke-width="2.5"/><text x="22" y="27" text-anchor="middle" fill="#FEF3C7" font-size="13" font-weight="bold">10</text></svg>
+            <span class="text-xs font-bold">10えん</span>
+          </button>
+          <button onclick="Payment.addCash(50)" class="key-btn key-white border border-[#CBD5E1] rounded-xl p-2 flex flex-col items-center gap-1">
+            <svg viewBox="0 0 44 44" class="w-10 h-10"><circle cx="22" cy="22" r="19" fill="#D1D5DB" stroke="#6B7280" stroke-width="2.5"/><circle cx="22" cy="22" r="5" fill="#FFFFFF" stroke="#6B7280" stroke-width="2"/></svg>
+            <span class="text-xs font-bold">50えん</span>
+          </button>
+          <button onclick="Payment.addCash(100)" class="key-btn key-white border border-[#CBD5E1] rounded-xl p-2 flex flex-col items-center gap-1">
+            <svg viewBox="0 0 44 44" class="w-10 h-10"><circle cx="22" cy="22" r="19" fill="#F3F4F6" stroke="#6B7280" stroke-width="2.5"/><text x="22" y="27" text-anchor="middle" fill="#1F2937" font-size="12" font-weight="bold">100</text></svg>
+            <span class="text-xs font-bold">100えん</span>
+          </button>
+          <button onclick="Payment.addCash(500)" class="key-btn key-white border border-[#CBD5E1] rounded-xl p-2 flex flex-col items-center gap-1">
+            <svg viewBox="0 0 44 44" class="w-10 h-10"><circle cx="22" cy="22" r="19" fill="#FDE68A" stroke="#B45309" stroke-width="2.5"/><circle cx="22" cy="22" r="12" fill="#F3F4F6" stroke="#D97706" stroke-width="1.5"/><text x="22" y="26" text-anchor="middle" fill="#78350F" font-size="10.5" font-weight="bold">500</text></svg>
+            <span class="text-xs font-bold">500えん</span>
+          </button>
+        </div>
+
+        <!-- 紙幣 -->
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="Payment.addCash(1000)" class="key-btn key-white border border-[#CBD5E1] rounded-xl p-2 flex flex-col items-center gap-1">
+            <svg viewBox="0 0 88 44" class="w-full max-w-[96px] h-11"><rect x="2" y="2" width="84" height="40" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.5"/><circle cx="62" cy="22" r="11" fill="#BFDBFE" stroke="#2563EB" stroke-width="1.5"/><text x="28" y="27" text-anchor="middle" fill="#1E3A8A" font-size="14" font-weight="bold">1000</text></svg>
+            <span class="text-xs font-bold">1000えん</span>
+          </button>
+          <button onclick="Payment.addCash(5000)" class="key-btn key-white border border-[#CBD5E1] rounded-xl p-2 flex flex-col items-center gap-1">
+            <svg viewBox="0 0 88 44" class="w-full max-w-[96px] h-11"><rect x="2" y="2" width="84" height="40" rx="4" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2.5"/><circle cx="62" cy="22" r="11" fill="#DDD6FE" stroke="#7C3AED" stroke-width="1.5"/><text x="28" y="27" text-anchor="middle" fill="#4C1D95" font-size="14" font-weight="bold">5000</text></svg>
+            <span class="text-xs font-bold">5000えん</span>
+          </button>
+          <button onclick="Payment.addCash(10000)" class="key-btn key-white border border-[#CBD5E1] rounded-xl p-2 flex flex-col items-center gap-1">
+            <svg viewBox="0 0 88 44" class="w-full max-w-[96px] h-11"><rect x="2" y="2" width="84" height="40" rx="4" fill="#FEF3C7" stroke="#B45309" stroke-width="2.5"/><circle cx="62" cy="22" r="11" fill="#FDE68A" stroke="#B45309" stroke-width="1.5"/><text x="28" y="27" text-anchor="middle" fill="#78350F" font-size="12.5" font-weight="bold">10000</text></svg>
+            <span class="text-xs font-bold">10000えん</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="Payment.exactCash()" class="key-btn key-blue rounded-xl py-2.5 text-sm font-black">ちょうど</button>
+          <button onclick="Payment.resetCash()" class="key-btn key-gray rounded-xl py-2.5 text-sm font-black">やりなおし</button>
+        </div>
+
+        <button id="btn-cash-ok" onclick="Payment.completeCash()" disabled class="key-btn key-green w-full rounded-xl py-4 text-xl font-black">
+          おかいけいかんりょう
+        </button>
+      </div>
+
+      <!-- 3C. ばーこーど決済 -->
+      <div id="pay-view-barcode" class="hidden w-full bg-[#FFFFFF] rounded-2xl border border-[#CBD5E1] shadow-sm p-4 sm:p-6 flex flex-col items-center gap-4">
+        <div class="w-full flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+          <button onclick="Payment.backToSelect()" class="text-xs sm:text-sm font-bold text-[#1D4ED8] hover:underline">◀ おしはらい ほうほうを えらびなおす</button>
+          <button onclick="ScannerManager.switchCamera()" class="px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#CBD5E1] text-xs font-bold">かめらきりかえ</button>
+        </div>
+
+        <p class="text-lg font-black text-[#1E293B]">けっさい ばーこーど を かめらに みせてね</p>
+        <p id="pay-barcode-empty-notice" class="hidden text-xs font-bold text-[#DC2626] bg-[#FEE2E2] px-3 py-2 rounded-lg text-center">
+          まだ ばーこーどけっさい が とうろく されていません（しょうさいせってい から とうろく してね）
+        </p>
+
+        <div id="pay-barcode-cam-box" class="relative w-full max-w-sm h-52 bg-[#0F172A] rounded-xl overflow-hidden border-4 border-[#1E293B] flex items-center justify-center">
+          <video id="pay-video" class="w-full h-full object-cover" autoplay playsinline muted></video>
+          <div class="pointer-events-none absolute inset-4 border-2 border-white/50 rounded-lg"></div>
+          <div class="scan-laser"></div>
+        </div>
+      </div>
+
+      <!-- 3D. かーど決済（バーコードスキャン ＋ ICタッチ両対応） -->
+      <div id="pay-view-card" class="hidden w-full bg-[#FFFFFF] rounded-2xl border border-[#CBD5E1] shadow-sm p-4 sm:p-6 flex flex-col items-center gap-4">
+        <div class="w-full flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+          <button onclick="Payment.backToSelect()" class="text-xs sm:text-sm font-bold text-[#1D4ED8] hover:underline">◀ おしはらい ほうほうを えらびなおす</button>
+          <button onclick="ScannerManager.switchCamera()" class="px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#CBD5E1] text-xs font-bold">かめらきりかえ</button>
+        </div>
+
+        <p class="text-base sm:text-lg font-black text-[#1E293B] text-center">かーどを たっち するか、かーどの ばーこーどを みせてね</p>
+
+        <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <!-- 左：カードバーコード用カメラ -->
+          <div class="flex flex-col items-center gap-2">
+            <span class="text-xs font-bold text-[#475569]">かーど ばーこーど よみとり</span>
+            <div id="pay-card-cam-box" class="relative w-full h-44 bg-[#0F172A] rounded-xl overflow-hidden border-4 border-[#1E293B] flex items-center justify-center">
+              <video id="pay-card-video" class="w-full h-full object-cover" autoplay playsinline muted></video>
+              <div class="pointer-events-none absolute inset-3 border-2 border-white/50 rounded-lg"></div>
+              <div class="scan-laser"></div>
+            </div>
+          </div>
+
+          <!-- 右：ICカードタッチ端末 -->
+          <div class="flex flex-col items-center gap-3">
+            <div onclick="Payment.triggerCardTap()" class="cursor-pointer w-52 h-24 bg-[#1E293B] rounded-2xl border-4 border-[#334155] flex flex-col items-center justify-center relative shadow-inner">
+              <div class="flex gap-1.5 absolute top-2.5 right-2.5">
+                <span id="ic-led-1" class="w-2.5 h-2.5 rounded-full bg-[#475569]"></span>
+                <span id="ic-led-2" class="w-2.5 h-2.5 rounded-full bg-[#475569]"></span>
+                <span id="ic-led-3" class="w-2.5 h-2.5 rounded-full bg-[#475569]"></span>
+              </div>
+              <svg viewBox="0 0 48 48" fill="none" class="w-9 h-9 text-[#93C5FD]">
+                <path d="M18 18C21 21 21 27 18 30" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                <path d="M24 14C29 19 29 29 24 34" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                <path d="M30 10C37 17 37 31 30 38" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+              <span class="text-[11px] font-bold text-[#CBD5E1]">ここに たっち</span>
+            </div>
+
+            <button id="ic-card-el" onclick="Payment.triggerCardTap()" class="key-btn key-blue w-52 h-28 rounded-xl p-3 text-left flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black tracking-widest opacity-90">REAL IC CARD</span>
+              </div>
+              <div class="w-8 h-6 bg-[#FBBF24] rounded border border-[#B45309]"></div>
+              <div class="font-mono-num text-[11px] tracking-widest opacity-85">**** **** 2026</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3E. 会計完了＆感熱紙レシート -->
+      <div id="pay-view-receipt" class="hidden w-full flex flex-col items-center gap-5 py-2">
+        <div class="text-center">
+          <h2 class="text-2xl sm:text-3xl font-black text-[#15803D]">おかいあげ ありがとうございました</h2>
+          <div id="receipt-change-box" class="hidden mt-2 bg-[#FFFFFF] border-2 border-[#15803D] rounded-xl px-5 py-2 inline-block">
+            <span class="text-sm font-bold text-[#475569] mr-2">おつり</span>
+            <span class="font-mono-num text-2xl font-bold text-[#15803D]">¥<span id="receipt-change-num">0</span></span>
+          </div>
+        </div>
+
+        <div class="thermal-receipt w-full max-w-xs p-5 text-[#1E293B] text-xs my-2">
+          <div class="text-center border-b border-dashed border-[#94A3B8] pb-3 mb-3">
+            <div class="text-base font-black tracking-wider">リアルレジスター</div>
+            <div class="font-mono-num text-[10px] text-[#475569] tracking-widest">REAL REGISTER</div>
+            <div id="receipt-date" class="font-mono-num text-[11px] text-[#475569] mt-1.5"></div>
+          </div>
+
+          <div id="receipt-lines" class="flex flex-col gap-1.5 border-b border-dashed border-[#94A3B8] pb-3 mb-3"></div>
+
+          <div id="receipt-discount-line" class="hidden flex justify-between text-[#DC2626] font-bold mb-1">
+            <span>わりびき</span>
+            <span id="receipt-discount-val" class="font-mono-num"></span>
+          </div>
+
+          <div class="flex justify-between items-baseline font-black text-base mb-2">
+            <span>ごうけい</span>
+            <span id="receipt-total-val" class="font-mono-num text-lg">¥0</span>
+          </div>
+
+          <div id="receipt-pay-info" class="flex flex-col gap-1 text-[11px] text-[#475569] border-b border-dashed border-[#94A3B8] pb-3 mb-3"></div>
+
+          <div class="flex flex-col items-center">
+            <svg viewBox="0 0 180 26" class="w-44 h-6">
+              <rect x="4" y="0" width="3" height="26" fill="#1E293B"/><rect x="10" y="0" width="2" height="26" fill="#1E293B"/>
+              <rect x="16" y="0" width="5" height="26" fill="#1E293B"/><rect x="25" y="0" width="2" height="26" fill="#1E293B"/>
+              <rect x="30" y="0" width="4" height="26" fill="#1E293B"/><rect x="38" y="0" width="2" height="26" fill="#1E293B"/>
+              <rect x="44" y="0" width="6" height="26" fill="#1E293B"/><rect x="54" y="0" width="2" height="26" fill="#1E293B"/>
+              <rect x="60" y="0" width="3" height="26" fill="#1E293B"/><rect x="67" y="0" width="5" height="26" fill="#1E293B"/>
+              <rect x="76" y="0" width="2" height="26" fill="#1E293B"/><rect x="82" y="0" width="4" height="26" fill="#1E293B"/>
+              <rect x="90" y="0" width="2" height="26" fill="#1E293B"/><rect x="96" y="0" width="5" height="26" fill="#1E293B"/>
+              <rect x="105" y="0" width="3" height="26" fill="#1E293B"/><rect x="112" y="0" width="2" height="26" fill="#1E293B"/>
+              <rect x="118" y="0" width="6" height="26" fill="#1E293B"/><rect x="128" y="0" width="2" height="26" fill="#1E293B"/>
+              <rect x="134" y="0" width="4" height="26" fill="#1E293B"/><rect x="142" y="0" width="2" height="26" fill="#1E293B"/>
+              <rect x="148" y="0" width="5" height="26" fill="#1E293B"/><rect x="157" y="0" width="3" height="26" fill="#1E293B"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="w-full max-w-sm flex gap-3">
+          <button onclick="App.nextCustomer()" class="key-btn key-green flex-1 rounded-xl py-3.5 text-lg font-black">
+            つぎの おきゃくさま
+          </button>
+          <button onclick="App.exitToHome()" class="key-btn key-gray px-5 rounded-xl py-3.5 text-base font-black">
+            おわり
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       4. 保護者ゲート（ランダム足し算・高コントラストルビ）
+       ========================================================= -->
+  <section id="screen-gate" class="hidden flex-1 flex flex-col items-center justify-center p-4 bg-[#E6E9EF] font-settings">
+    <div class="w-full max-w-md bg-[#FFFFFF] rounded-2xl border border-[#CBD5E1] shadow-md p-6 text-center">
+      <div class="w-12 h-12 mx-auto mb-2 rounded-xl bg-[#F1F5F9] border border-[#CBD5E1] flex items-center justify-center">
+        <svg viewBox="0 0 24 24" fill="none" class="w-6 h-6 text-[#1E293B]">
+          <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2.2"/>
+          <path d="M8 11V7C8 4.79 9.79 3 12 3C14.21 3 16 4.79 16 7V11" stroke="currentColor" stroke-width="2.2"/>
+        </svg>
+      </div>
+      <h2 class="text-lg font-bold text-[#1B2430]">
+        <ruby>保護者<rt>ほごしゃ</rt></ruby>の<ruby>方<rt>かた</rt></ruby>に<ruby>代<rt>か</rt></ruby>わってください
+      </h2>
+      <p class="text-xs text-[#1B2430] mt-1 mb-4">
+        <ruby>詳細<rt>しょうさい</rt></ruby><ruby>設定<rt>せってい</rt></ruby>を<ruby>開<rt>ひら</rt></ruby>くには、<ruby>下<rt>した</rt></ruby>の<ruby>計算<rt>けいさん</rt></ruby>の<ruby>答<rt>こた</rt></ruby>えを<ruby>入力<rt>にゅうりょく</rt></ruby>してください。
+      </p>
+
+      <div class="bg-[#F1F5F9] border border-[#CBD5E1] rounded-xl py-3.5 mb-3">
+        <div id="gate-question" class="font-mono-num text-3xl font-bold text-[#1E293B]"></div>
+      </div>
+
+      <input id="gate-input" type="number" inputmode="numeric" placeholder="こたえ" class="font-mono-num w-full text-center text-2xl font-bold border-2 border-[#CBD5E1] rounded-xl py-2 mb-2 focus:outline-none focus:border-[#1D4ED8]" />
+      <p id="gate-error" class="hidden text-xs font-bold text-[#DC2626] mb-2"></p>
+
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button onclick="ParentGate.press('1')" class="key-btn key-gray rounded-lg py-2.5 font-mono-num text-lg font-bold">1</button>
+        <button onclick="ParentGate.press('2')" class="key-btn key-gray rounded-lg py-2.5 font-mono-num text-lg font-bold">2</button>
+        <button onclick="ParentGate.press('3')" class="key-btn key-gray rounded-lg py-2.5 font-mono-num text-lg font-bold">3</button>
+        <button onclick="ParentGate.press('4')" class="key-btn key-gray rounded-lg py-2.5 font-mono-num text-lg font-bold">4</button>
+        <button onclick="ParentGate.press('5')" class="key-btn key-gray rounded-lg py-2.5 font-mono-num text-lg font-bold">5</button>
+        <button onclick="ParentGate.press('6')" class="key-btn key-gray rounded-lg py-2.5 font-mono-num text-lg font-bold">6</button>
+        <button onclick="ParentGate.press('7')" class="key-btn key-gray rounded-lg py-2.5 font-mono-num text-lg font-bold">7</button>
+        <button onclick="ParentGate.press('8')" class="key-btn key-gray rounded-lg py-2.5 font-mono-num text-lg font-bold">8</button>
+        <button onclick="ParentGate.press('9')" class="key-btn key-gray rounded-lg py-2.5 font-mono-num text-lg font-bold">9</button>
+        <button onclick="ParentGate.clear()" class="key-btn key-red rounded-lg py-2.5 text-sm font-bold">けす</button>
+        <button onclick="ParentGate.press('0')" class="key-btn key-gray rounded-lg py-2.5 font-mono-num text-lg font-bold">0</button>
+        <button onclick="ParentGate.submit()" class="key-btn key-green rounded-lg py-2.5 text-sm font-bold">すすむ</button>
+      </div>
+
+      <button onclick="App.exitToHome()" class="text-xs font-bold text-[#1B2430] hover:underline py-1">
+        やめる
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       5. 詳細設定画面（高コントラストルビ付き）
+       ========================================================= -->
+  <section id="screen-settings" class="hidden flex-1 flex flex-col min-h-screen bg-[#F4F5F7] font-settings">
+    <header class="bg-[#1E293B] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20 ruby-on-dark">
+      <h2 class="text-base sm:text-lg font-bold">
+        <ruby>詳細<rt>しょうさい</rt></ruby><ruby>設定<rt>せってい</rt></ruby>
+      </h2>
+      <button onclick="App.exitToHome()" class="key-btn key-white px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold">
+        ホームへ<ruby>戻<rt>もど</rt></ruby>る
+      </button>
+    </header>
+
+    <!-- タブ -->
+    <div class="bg-[#FFFFFF] border-b border-[#CBD5E1] px-3 pt-2 flex gap-2 overflow-x-auto">
+      <button id="tab-btn-barcodes" onclick="Settings.switchTab('barcodes')" class="px-4 py-2 text-sm font-bold border-b-4 border-[#1D4ED8] text-[#1D4ED8] whitespace-nowrap">
+        バーコード<ruby>管理<rt>かんり</rt></ruby>
+      </button>
+      <button id="tab-btn-sounds" onclick="Settings.switchTab('sounds')" class="px-4 py-2 text-sm font-bold border-b-4 border-transparent text-[#1B2430] whitespace-nowrap">
+        <ruby>決済<rt>けっさい</rt></ruby><ruby>音<rt>おん</rt></ruby><ruby>変更<rt>へんこう</rt></ruby>
+      </button>
+      <button id="tab-btn-backup" onclick="Settings.switchTab('backup')" class="px-4 py-2 text-sm font-bold border-b-4 border-transparent text-[#1B2430] whitespace-nowrap">
+        データ<ruby>引<rt>ひ</rt></ruby>き<ruby>継<rt>つ</rt></ruby>ぎ・アイコン
+      </button>
+    </div>
+
+    <div class="flex-1 p-4 max-w-4xl mx-auto w-full">
+      <!-- 5A. バーコード管理 -->
+      <div id="tab-barcodes" class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs sm:text-sm text-[#1B2430]">
+            <ruby>登録<rt>とうろく</rt></ruby><ruby>済<rt>ず</rt></ruby>みのバーコード<ruby>一覧<rt>いちらん</rt></ruby>です。
+          </p>
+          <div class="flex gap-2">
+            <button onclick="Settings.openBarcodeModal()" class="key-btn key-blue px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+              バーコード<ruby>登録<rt>とうろく</rt></ruby>
+            </button>
+            <button onclick="Settings.confirmClearAllBarcodes()" class="key-btn key-gray px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#DC2626]">
+              <ruby>全件<rt>ぜんけん</rt></ruby><ruby>登録<rt>とうろく</rt></ruby><ruby>消去<rt>しょうきょ</rt></ruby>
+            </button>
+          </div>
+        </div>
+        <div id="settings-barcode-list" class="flex flex-col gap-2.5"></div>
+      </div>
+
+      <!-- 5B. 決済音変更 -->
+      <div id="tab-sounds" class="hidden flex flex-col gap-4">
+        <p class="text-xs sm:text-sm text-[#1B2430]">
+          <ruby>音声<rt>おんせい</rt></ruby>データ・<ruby>動画<rt>どうが</rt></ruby>データのどちらでも<ruby>設定<rt>せってい</rt></ruby>できます。
+        </p>
+
+        <div class="bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] p-4 sm:p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h3 class="text-sm sm:text-base font-bold text-[#1B2430]">バーコード<ruby>決済<rt>けっさい</rt></ruby><ruby>音<rt>おん</rt></ruby></h3>
+            <span id="sound-status-barcode" class="text-xs font-bold px-2.5 py-0.5 rounded bg-[#F1F5F9] text-[#1B2430] border border-[#CBD5E1]"></span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="key-btn key-blue cursor-pointer px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+              <ruby>音声<rt>おんせい</rt></ruby>・<ruby>動画<rt>どうが</rt></ruby>を<ruby>選択<rt>せんたく</rt></ruby>
+              <input type="file" accept="audio/*,video/*" class="hidden" onchange="Settings.uploadSound('barcode', this)" />
+            </label>
+            <button onclick="SoundEngine.playPaymentSound('barcode')" class="key-btn key-white border border-[#CBD5E1] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+              <ruby>試聴<rt>しちょう</rt></ruby>
+            </button>
+            <button onclick="Settings.resetSound('barcode')" class="key-btn key-gray px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+              <ruby>初期<rt>しょき</rt></ruby><ruby>音<rt>おん</rt></ruby>に<ruby>戻<rt>もど</rt></ruby>す
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] p-4 sm:p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h3 class="text-sm sm:text-base font-bold text-[#1B2430]">カード<ruby>決済<rt>けっさい</rt></ruby><ruby>音<rt>おん</rt></ruby></h3>
+            <span id="sound-status-card" class="text-xs font-bold px-2.5 py-0.5 rounded bg-[#F1F5F9] text-[#1B2430] border border-[#CBD5E1]"></span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="key-btn key-blue cursor-pointer px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+              <ruby>音声<rt>おんせい</rt></ruby>・<ruby>動画<rt>どうが</rt></ruby>を<ruby>選択<rt>せんたく</rt></ruby>
+              <input type="file" accept="audio/*,video/*" class="hidden" onchange="Settings.uploadSound('card', this)" />
+            </label>
+            <button onclick="SoundEngine.playPaymentSound('card')" class="key-btn key-white border border-[#CBD5E1] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+              <ruby>試聴<rt>しちょう</rt></ruby>
+            </button>
+            <button onclick="Settings.resetSound('card')" class="key-btn key-gray px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+              <ruby>初期<rt>しょき</rt></ruby><ruby>音<rt>おん</rt></ruby>に<ruby>戻<rt>もど</rt></ruby>す
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5C. データ引き継ぎ・アイコン -->
+      <div id="tab-backup" class="hidden flex flex-col gap-4">
+        <div class="bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] p-5 flex flex-col gap-3">
+          <h3 class="text-sm sm:text-base font-bold text-[#1B2430]">データの<ruby>書<rt>か</rt></ruby>き<ruby>出<rt>だ</rt></ruby>し（エクスポート）</h3>
+          <p class="text-xs sm:text-sm text-[#1B2430]">
+            <ruby>登録<rt>とうろく</rt></ruby>したバーコード・<ruby>商品<rt>しょうひん</rt></ruby><ruby>画像<rt>がぞう</rt></ruby>・カスタム<ruby>決済<rt>けっさい</rt></ruby><ruby>音<rt>おん</rt></ruby>を1つのファイル（.json）に<ruby>保存<rt>ほぞん</rt></ruby>します。
+          </p>
+          <div>
+            <button onclick="Settings.exportBackup()" class="key-btn key-green px-5 py-2.5 rounded-lg text-xs sm:text-sm font-bold">
+              バックアップを<ruby>書<rt>か</rt></ruby>き<ruby>出<rt>だ</rt></ruby>す
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] p-5 flex flex-col gap-3">
+          <h3 class="text-sm sm:text-base font-bold text-[#1B2430]">データの<ruby>読<rt>よ</rt></ruby>み<ruby>込<rt>こ</rt></ruby>み（インポート）</h3>
+          <div class="flex flex-wrap gap-4 text-xs sm:text-sm font-bold text-[#1B2430]">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="import-mode" value="merge" checked class="w-4 h-4" />
+              <span><ruby>追加<rt>ついか</rt></ruby>（マージ）</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="import-mode" value="overwrite" class="w-4 h-4" />
+              <span><ruby>上書<rt>うわが</rt></ruby>き</span>
+            </label>
+          </div>
+          <div>
+            <label class="key-btn key-blue inline-block cursor-pointer px-5 py-2.5 rounded-lg text-xs sm:text-sm font-bold">
+              バックアップを<ruby>読<rt>よ</rt></ruby>み<ruby>込<rt>こ</rt></ruby>む
+              <input type="file" accept=".json,application/json" class="hidden" onchange="Settings.onImportFileSelect(this)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- アプリアイコン確認＆保存 -->
+        <div class="bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] p-5 flex flex-col gap-3">
+          <h3 class="text-sm sm:text-base font-bold text-[#1B2430]">ホーム<ruby>画面<rt>がめん</rt></ruby>アイコン</h3>
+          <div class="flex flex-wrap items-center gap-4">
+            <img id="settings-app-icon" src="" alt="リアルレジスター アイコン" class="w-20 h-20 rounded-[18px] border border-[#CBD5E1] shadow" />
+            <div class="flex flex-col gap-2">
+              <div class="flex flex-wrap gap-2">
+                <button onclick="Settings.downloadIcon(180)" class="key-btn key-white border border-[#CBD5E1] px-3 py-1.5 rounded-lg text-xs font-bold">
+                  180×180 PNG<ruby>保存<rt>ほぞん</rt></ruby>
+                </button>
+                <button onclick="Settings.downloadIcon(512)" class="key-btn key-white border border-[#CBD5E1] px-3 py-1.5 rounded-lg text-xs font-bold">
+                  512×512 PNG<ruby>保存<rt>ほぞん</rt></ruby>
+                </button>
+              </div>
+              <p class="text-xs text-[#475569]">
+                Safariの<ruby>共有<rt>きょうゆう</rt></ruby>ボタンやChromeのメニューから「ホーム<ruby>画面<rt>がめん</rt></ruby>に<ruby>追加<rt>ついか</rt></ruby>」を<ruby>選<rt>えら</rt></ruby>ぶとアプリのように<ruby>使<rt>つか</rt></ruby>えます。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 汎用確認モーダル -->
+  <div id="modal-dialog" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-[#FFFFFF] rounded-2xl max-w-sm w-full p-5 border border-[#CBD5E1] shadow-xl text-center">
+      <h3 id="dialog-title" class="text-base font-bold text-[#1B2430] mb-2"></h3>
+      <p id="dialog-msg" class="text-xs sm:text-sm text-[#1B2430] mb-5"></p>
+      <div id="dialog-btns" class="flex flex-wrap gap-2 justify-center"></div>
+    </div>
+  </div>
+
+  <!-- バーコード登録モーダル -->
+  <div id="modal-barcode" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4 font-settings">
+    <div class="bg-[#FFFFFF] rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col border border-[#CBD5E1] shadow-xl overflow-hidden">
+      <div class="bg-[#1E293B] text-white px-4 py-3 flex items-center justify-between ruby-on-dark">
+        <h3 class="text-sm sm:text-base font-bold">バーコード<ruby>登録<rt>とうろく</rt></ruby></h3>
+        <button onclick="Settings.closeBarcodeModal()" class="text-white/80 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex flex-col gap-3.5">
+        <div>
+          <button onclick="Settings.toggleModalScan()" class="key-btn key-blue w-full py-2.5 rounded-lg text-xs sm:text-sm font-bold mb-2">
+            バーコードをスキャン
+          </button>
+          <div id="modal-cam-wrap" class="hidden relative w-full h-40 bg-[#0F172A] rounded-lg overflow-hidden border-2 border-[#1E293B] mb-2">
+            <video id="modal-video" class="w-full h-full object-cover" autoplay playsinline muted></video>
+            <div class="scan-laser"></div>
+          </div>
+          <label class="block text-xs font-bold text-[#1B2430] mb-1">バーコードの<ruby>内容<rt>ないよう</rt></ruby></label>
+          <input id="form-code" type="text" placeholder="4901234567890" class="font-mono-num w-full border border-[#CBD5E1] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#1D4ED8]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#1B2430] mb-1"><ruby>登録<rt>とうろく</rt></ruby><ruby>種別<rt>しゅべつ</rt></ruby></label>
+          <select id="form-type" onchange="Settings.onFormTypeChange()" class="w-full border border-[#CBD5E1] rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1D4ED8]">
+            <option value="product">商品として登録（しょうひんとしてとうろく）</option>
+            <option value="payment">バーコード決済として登録（ばーこーどけっさいとしてとうろく）</option>
+            <option value="card">カード決済として登録（かーどけっさいとしてとうろく）</option>
+          </select>
+        </div>
+
+        <div id="form-product-area" class="flex flex-col gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#1B2430] mb-1"><ruby>商品名<rt>しょうひんめい</rt></ruby></label>
+            <input id="form-name" type="text" placeholder="りんごじゅーす" class="w-full border border-[#CBD5E1] rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#1B2430] mb-1"><ruby>値段<rt>ねだん</rt></ruby>（<ruby>円<rt>えん</rt></ruby>）</label>
+            <input id="form-price" type="number" min="0" placeholder="120" class="font-mono-num w-full border border-[#CBD5E1] rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#1B2430] mb-1"><ruby>商品<rt>しょうひん</rt></ruby><ruby>画像<rt>がぞう</rt></ruby>（<ruby>任意<rt>にんい</rt></ruby>）</label>
+            <div class="flex items-center gap-3">
+              <img id="form-img-preview" src="" alt="" class="hidden w-14 h-14 rounded-lg object-cover border border-[#CBD5E1]" />
+              <label class="key-btn key-gray cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold">
+                <ruby>画像<rt>がぞう</rt></ruby>を<ruby>選択<rt>せんたく</rt></ruby>
+                <input id="form-img-file" type="file" accept="image/*" class="hidden" onchange="Settings.onImageSelected(this)" />
+              </label>
+              <button id="btn-img-clear" onclick="Settings.clearFormImage()" class="hidden text-xs font-bold text-[#DC2626]"><ruby>消去<rt>しょうきょ</rt></ruby></button>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="Settings.saveBarcode()" class="key-btn key-green w-full py-3 rounded-lg text-sm font-bold mt-1">
+          <ruby>登録<rt>とうろく</rt></ruby>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JavaScript
+       ========================================================= -->
+  <script>
+    /* ===========================================================
+       1. IndexedDB ストレージ（初期データ0件）
+       =========================================================== */
+    const DB = {
+      db: null,
+      NAME: 'RealRegisterDB_v2',
+      VER: 1,
+
+      init() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(this.NAME, this.VER);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('barcodes')) db.createObjectStore('barcodes', { keyPath: 'code' });
+            if (!db.objectStoreNames.contains('sounds')) db.createObjectStore('sounds', { keyPath: 'id' });
+          };
+          req.onsuccess = (e) => { this.db = e.target.result; resolve(); };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      },
+
+      store(name, mode = 'readonly') { return this.db.transaction(name, mode).objectStore(name); },
+      getAll(name) { return new Promise((res, rej) => { const r = this.store(name).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); }); },
+      get(name, key) { return new Promise((res, rej) => { const r = this.store(name).get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+      put(name, val) { return new Promise((res, rej) => { const r = this.store(name, 'readwrite').put(val); r.onsuccess = () => res(); r.onerror = () => rej(r.error); }); },
+      delete(name, key) { return new Promise((res, rej) => { const r = this.store(name, 'readwrite').delete(key); r.onsuccess = () => res(); r.onerror = () => rej(r.error); }); },
+      clear(name) { return new Promise((res, rej) => { const r = this.store(name, 'readwrite').clear(); r.onsuccess = () => res(); r.onerror = () => rej(r.error); }); }
+    };
+
+    /* ===========================================================
+       2. サウンドエンジン（Web Audio ＋ カスタム音声/動画）
+       =========================================================== */
+    const SoundEngine = {
+      ctx: null,
+      muted: false,
+      activeUrl: null,
+
+      ensureCtx() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return this.ctx;
+      },
+
+      toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('icon-sound-on').classList.toggle('hidden', this.muted);
+        document.getElementById('icon-sound-off').classList.toggle('hidden', !this.muted);
+        document.getElementById('label-sound-state').textContent = this.muted ? 'おと オフ' : 'おと オン';
+      },
+
+      playKey() {
+        if (this.muted) return;
+        try {
+          const ctx = this.ensureCtx();
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(680, ctx.currentTime);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + 0.04);
+        } catch (e) {}
+      },
+
+      playScan() {
+        if (this.muted) return;
+        try {
+          const ctx = this.ensureCtx();
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'square'; osc.frequency.setValueAtTime(2480, ctx.currentTime);
+          gain.gain.setValueAtTime(0.11, ctx.currentTime);
+          gain.gain.setValueAtTime(0.11, ctx.currentTime + 0.065);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.095);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + 0.1);
+        } catch (e) {}
+      },
+
+      playError() {
+        if (this.muted) return;
+        try {
+          const ctx = this.ensureCtx();
+          const now = ctx.currentTime;
+          [0, 0.12].forEach(offset => {
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, now + offset);
+            gain.gain.setValueAtTime(0.08, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.09);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + offset); osc.stop(now + offset + 0.1);
+          });
+        } catch (e) {}
+      },
+
+      playDrawer() {
+        if (this.muted) return;
+        try {
+          const ctx = this.ensureCtx();
+          const now = ctx.currentTime;
+          const bufferSize = Math.floor(ctx.sampleRate * 0.07);
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+          const noise = ctx.createBufferSource(); noise.buffer = buffer;
+          const nGain = ctx.createGain(); nGain.gain.setValueAtTime(0.18, now);
+          noise.connect(nGain); nGain.connect(ctx.destination); noise.start(now);
+
+          [1760, 2637, 3520].forEach((freq, i) => {
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now + 0.04);
+            gain.gain.setValueAtTime(i === 0 ? 0.18 : 0.08, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + 0.04); osc.stop(now + 0.88);
+          });
+        } catch (e) {}
+      },
+
+      playDefaultBarcode() {
+        if (this.muted) return;
+        try {
+          const ctx = this.ensureCtx();
+          const now = ctx.currentTime;
+          [{ f: 880, t: 0, d: 0.1 }, { f: 1174.66, t: 0.09, d: 0.12 }, { f: 1760, t: 0.18, d: 0.34 }].forEach(n => {
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(n.f, now + n.t);
+            gain.gain.setValueAtTime(0.22, now + n.t);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + n.t); osc.stop(now + n.t + n.d + 0.02);
+          });
+        } catch (e) {}
+      },
+
+      playDefaultCard() {
+        if (this.muted) return;
+        try {
+          const ctx = this.ensureCtx();
+          const now = ctx.currentTime;
+          [0, 0.11].forEach((t, idx) => {
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(idx === 0 ? 1567.98 : 2093.0, now + t);
+            gain.gain.setValueAtTime(0.2, now + t);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + t + 0.14);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(now + t); osc.stop(now + t + 0.16);
+          });
+        } catch (e) {}
+      },
+
+      async playPaymentSound(kind) {
+        if (this.muted) return;
+        try {
+          const saved = await DB.get('sounds', kind);
+          if (saved && saved.blob) {
+            const audioEl = document.getElementById('hidden-audio-player');
+            const videoEl = document.getElementById('hidden-video-player');
+            audioEl.pause(); videoEl.pause();
+            if (this.activeUrl) URL.revokeObjectURL(this.activeUrl);
+            this.activeUrl = URL.createObjectURL(saved.blob);
+            const el = (saved.mimeType && saved.mimeType.startsWith('video/')) ? videoEl : audioEl;
+            el.src = this.activeUrl;
+            el.currentTime = 0;
+            await el.play();
+            return;
+          }
+        } catch (e) {}
+        if (kind === 'barcode') this.playDefaultBarcode();
+        else this.playDefaultCard();
+      }
+    };
+
+    /* ===========================================================
+       3. 共通UIヘルパー
+       =========================================================== */
+    const UI = {
+      toast(msg, type = 'info') {
+        const colors = { info: 'bg-[#1E293B] text-white', success: 'bg-[#15803D] text-white', warn: 'bg-[#D97706] text-white', error: 'bg-[#DC2626] text-white' };
+        const wrap = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-center text-xs sm:text-sm font-bold transition-all duration-200`;
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2000);
+      },
+
+      dialog({ title, msg, buttons }) {
+        document.getElementById('dialog-title').innerHTML = title;
+        document.getElementById('dialog-msg').innerHTML = msg;
+        const wrap = document.getElementById('dialog-btns');
+        wrap.innerHTML = '';
+        buttons.forEach(b => {
+          const btn = document.createElement('button');
+          btn.className = `key-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-bold ${b.cls || 'key-blue'}`;
+          btn.innerHTML = b.label;
+          btn.onclick = () => {
+            document.getElementById('modal-dialog').classList.add('hidden');
+            if (b.onClick) b.onClick();
+          };
+          wrap.appendChild(btn);
+        });
+        document.getElementById('modal-dialog').classList.remove('hidden');
+      },
+
+      flashElement(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('scan-flash-green');
+        void el.offsetWidth;
+        el.classList.add('scan-flash-green');
+      }
+    };
+
+    /* ===========================================================
+       4. 高信頼デュアルエンジン ScannerManager
+          - 単一セッション管理 (sessionId)
+          - オフスクリーンCanvas描画（最大720px）
+          - Native BarcodeDetector 優先 ＋ ZXing MultiFormatReader 自動フォールバック
+          - 同一2000ms / 別コード700ms クールダウン、oneShot対応
+       =========================================================== */
+    const ScannerManager = {
+      activeSessionId: 0,
+      stream: null,
+      timerId: null,
+      activeVideoId: null,
+      activeCallback: null,
+      activeOpts: { oneShot: false },
+      facingMode: 'environment',
+      nativeDetector: null,
+      nativeChecked: false,
+      nativeSupported: false,
+      zxingReader: null,
+      offCanvas: null,
+      stripCanvas: null,
+      frameCounter: 0,
+      lastCode: '',
+      lastCodeTime: 0,
+      lastAnyTime: 0,
+      startTime: 0,
+
+      async initEngines() {
+        if (!this.offCanvas) {
+          this.offCanvas = document.createElement('canvas');
+          this.stripCanvas = document.createElement('canvas');
+        }
+        // Engine A: Native BarcodeDetector
+        if (!this.nativeChecked) {
+          this.nativeChecked = true;
+          if ('BarcodeDetector' in window && typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+            try {
+              const supported = await window.BarcodeDetector.getSupportedFormats();
+              const desired = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'codabar', 'itf', 'qr_code'];
+              const formats = desired.filter(f => supported.includes(f));
+              if (formats.length > 0) {
+                this.nativeDetector = new window.BarcodeDetector({ formats });
+                this.nativeSupported = true;
+              }
+            } catch (e) {
+              this.nativeSupported = false;
+            }
+          }
+        }
+        // Engine B: ZXing MultiFormatReader
+        if (!this.zxingReader && window.ZXing && window.ZXing.MultiFormatReader) {
+          try {
+            const hints = new Map();
+            hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+            hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+              window.ZXing.BarcodeFormat.EAN_13,
+              window.ZXing.BarcodeFormat.EAN_8,
+              window.ZXing.BarcodeFormat.UPC_A,
+              window.ZXing.BarcodeFormat.UPC_E,
+              window.ZXing.BarcodeFormat.CODE_128,
+              window.ZXing.BarcodeFormat.CODE_39,
+              window.ZXing.BarcodeFormat.CODE_93,
+              window.ZXing.BarcodeFormat.ITF,
+              window.ZXing.BarcodeFormat.CODABAR,
+              window.ZXing.BarcodeFormat.QR_CODE
+            ]);
+            this.zxingReader = new window.ZXing.MultiFormatReader();
+            this.zxingReader.setHints(hints);
+          } catch (e) {
+            this.zxingReader = null;
+          }
+        }
+      },
+
+      stop() {
+        this.activeSessionId++;
+        if (this.timerId) {
+          clearTimeout(this.timerId);
+          this.timerId = null;
+        }
+        if (this.stream) {
+          this.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+          this.stream = null;
+        }
+        if (this.activeVideoId) {
+          const v = document.getElementById(this.activeVideoId);
+          if (v) v.srcObject = null;
+        }
+        this.activeVideoId = null;
+        this.activeCallback = null;
+        this.updateRegUi(false);
+      },
+
+      updateRegUi(running, statusText) {
+        const overlay = document.getElementById('reg-laser-overlay');
+        const fallback = document.getElementById('reg-cam-fallback');
+        const pill = document.getElementById('reg-cam-pill');
+        const btn = document.getElementById('btn-reg-cam-power');
+        if (overlay) overlay.classList.toggle('hidden', !running);
+        if (fallback) fallback.classList.toggle('hidden', running);
+        if (pill) pill.textContent = statusText || (running ? 'よみとりちゅう' : 'ていしちゅう');
+        if (btn) btn.textContent = running ? 'かめら オフ' : 'かめら オン';
+      },
+
+      async togglePower(videoId, callback, opts) {
+        SoundEngine.playKey();
+        if (this.stream && this.activeVideoId === videoId) {
+          this.stop();
+        } else {
+          await this.start(videoId, callback, opts);
+        }
+      },
+
+      async switchCamera() {
+        SoundEngine.playKey();
+        this.facingMode = this.facingMode === 'environment' ? 'user' : 'environment';
+        if (this.activeVideoId && this.activeCallback) {
+          const vid = this.activeVideoId, cb = this.activeCallback, opts = this.activeOpts;
+          await this.start(vid, cb, opts);
+        }
+      },
+
+      async start(videoId, onDetected, opts = { oneShot: false }) {
+        this.stop();
+        const mySession = this.activeSessionId;
+        const video = document.getElementById(videoId);
+        if (!video) return;
+
+        await this.initEngines();
+        if (mySession !== this.activeSessionId) return;
+
+        this.activeVideoId = videoId;
+        this.activeCallback = onDetected;
+        this.activeOpts = opts;
+        this.frameCounter = 0;
+
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Camera unavailable');
+          }
+          let stream = null;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: this.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+              audio: false
+            });
+          } catch (e) {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          }
+
+          if (mySession !== this.activeSessionId) {
+            stream.getTracks().forEach(t => t.stop());
+            return;
+          }
+
+          this.stream = stream;
+          video.setAttribute('playsinline', 'true');
+          video.muted = true;
+          video.autoplay = true;
+          video.srcObject = stream;
+          await video.play();
+
+          if (mySession !== this.activeSessionId) return;
+
+          this.startTime = Date.now();
+          if (videoId === 'reg-video') this.updateRegUi(true, 'よみとりちゅう');
+
+          const loop = async () => {
+            if (mySession !== this.activeSessionId) return;
+            try {
+              if (video.readyState >= 2 && video.videoWidth > 0 && (Date.now() - this.startTime >= 300)) {
+                const code = await this.decodeFrame(video);
+                if (mySession !== this.activeSessionId) return;
+                if (code) {
+                  this.handleDetected(code, mySession);
+                  if (mySession !== this.activeSessionId) return;
+                }
+              }
+            } catch (e) {}
+            if (mySession === this.activeSessionId) {
+              this.timerId = setTimeout(loop, 180);
+            }
+          };
+          this.timerId = setTimeout(loop, 180);
+        } catch (err) {
+          console.warn('カメラ起動エラー:', err);
+          if (videoId === 'reg-video') {
+            document.getElementById('reg-cam-status').textContent = 'かめらが つかえません（きょかを かくにん してね）';
+            this.updateRegUi(false, 'えらー');
+          } else {
+            UI.toast('かめらが つかえません', 'warn');
+          }
+        }
+      },
+
+      async decodeFrame(video) {
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const maxDim = 720;
+        const scale = Math.min(1, maxDim / Math.max(vw, vh));
+        const cw = Math.max(1, Math.round(vw * scale));
+        const ch = Math.max(1, Math.round(vh * scale));
+
+        if (this.offCanvas.width !== cw || this.offCanvas.height !== ch) {
+          this.offCanvas.width = cw;
+          this.offCanvas.height = ch;
+        }
+        const ctx = this.offCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(video, 0, 0, cw, ch);
+
+        this.frameCounter++;
+
+        // Engine A: Native BarcodeDetector
+        if (this.nativeSupported && this.nativeDetector) {
+          try {
+            const results = await this.nativeDetector.detect(this.offCanvas);
+            if (results && results.length > 0 && results[0].rawValue) {
+              const text = String(results[0].rawValue).trim();
+              if (text) return text;
+            }
+          } catch (e) {
+            this.nativeSupported = false;
+          }
+        }
+
+        // Engine B: ZXing MultiFormatReader (フォールバック、またはネイティブ未検出時の補完)
+        if (this.zxingReader && (!this.nativeSupported || this.frameCounter % 3 === 0)) {
+          const fullText = this.decodeCanvasWithZXing(this.offCanvas);
+          if (fullText) return fullText;
+
+          // 偶数フレームで中央55%帯の2パス目を実行（1次元バーコード認識率向上）
+          if (this.frameCounter % 2 === 0) {
+            const stripH = Math.max(1, Math.round(ch * 0.55));
+            const stripY = Math.round((ch - stripH) / 2);
+            if (this.stripCanvas.width !== cw || this.stripCanvas.height !== stripH) {
+              this.stripCanvas.width = cw;
+              this.stripCanvas.height = stripH;
+            }
+            const sctx = this.stripCanvas.getContext('2d', { willReadFrequently: true });
+            sctx.drawImage(this.offCanvas, 0, stripY, cw, stripH, 0, 0, cw, stripH);
+            const stripText = this.decodeCanvasWithZXing(this.stripCanvas);
+            if (stripText) return stripText;
+          }
+        }
+        return '';
+      },
+
+      decodeCanvasWithZXing(canvas) {
+        try {
+          const source = new window.ZXing.HTMLCanvasElementLuminanceSource(canvas);
+          const binarizer = new window.ZXing.HybridBinarizer(source);
+          const bitmap = new window.ZXing.BinaryBitmap(binarizer);
+          const res = this.zxingReader.decode(bitmap);
+          if (res && typeof res.getText === 'function') {
+            return String(res.getText()).trim();
+          }
+        } catch (e) {
+          // NotFoundException は正常（このフレームにバーコードなし）
+        }
+        return '';
+      },
+
+      handleDetected(code, sessionId) {
+        if (sessionId !== this.activeSessionId) return;
+        const now = Date.now();
+
+        if (this.activeOpts.oneShot) {
+          const cb = this.activeCallback;
+          const vid = this.activeVideoId;
+          this.stop();
+          if (vid === 'pay-video') UI.flashElement('pay-barcode-cam-box');
+          else if (vid === 'pay-card-video') UI.flashElement('pay-card-cam-box');
+          if (cb) cb(code);
+          return;
+        }
+
+        // 連続スキャンモード（レジ画面）：同一2000ms・別コード700msクールダウン
+        if (code === this.lastCode && now - this.lastCodeTime < 2000) return;
+        if (now - this.lastAnyTime < 700) return;
+
+        this.lastCode = code;
+        this.lastCodeTime = now;
+        this.lastAnyTime = now;
+
+        if (this.activeVideoId === 'reg-video') UI.flashElement('reg-cam-box');
+        if (this.activeCallback) this.activeCallback(code);
+      }
+    };
+
+    /* ===========================================================
+       5. レジ画面ロジック
+       =========================================================== */
+    const Register = {
+      cart: [],
+      inputBuf: '',
+      discount: null,
+
+      reset() {
+        this.cart = [];
+        this.inputBuf = '';
+        this.discount = null;
+        this.renderKeypad();
+        this.renderCart();
+        document.getElementById('lcd-last-name').textContent = 'しょうひんを よみとってください';
+        document.getElementById('lcd-last-price').textContent = '';
+      },
+
+      async onBarcodeDetected(code) {
+        const item = await DB.get('barcodes', code);
+        if (!item || item.type !== 'product') {
+          SoundEngine.playError();
+          UI.toast(`みとうろくの ばーこーど です (${code})`, 'warn');
+          return;
+        }
+        Register.addItem({
+          id: item.code,
+          name: item.name,
+          price: Number(item.price) || 0,
+          image: item.image || ''
+        });
+      },
+
+      addItem(prod) {
+        SoundEngine.playScan();
+        const found = this.cart.find(c => c.id === prod.id && c.price === prod.price);
+        if (found) found.qty += 1;
+        else this.cart.push({ ...prod, qty: 1 });
+
+        document.getElementById('lcd-last-name').textContent = prod.name;
+        document.getElementById('lcd-last-price').textContent = `¥${prod.price.toLocaleString()}`;
+        this.renderCart(true);
+      },
+
+      pressNum(val) {
+        SoundEngine.playKey();
+        if (this.inputBuf.length >= 6) return;
+        if (this.inputBuf === '' && (val === '0' || val === '00')) return;
+        this.inputBuf += val;
+        this.renderKeypad();
+      },
+
+      clearNum() {
+        SoundEngine.playKey();
+        this.inputBuf = '';
+        this.renderKeypad();
+      },
+
+      renderKeypad() {
+        const n = Number(this.inputBuf || 0);
+        document.getElementById('keypad-display').innerHTML = `${n.toLocaleString()} <span class="text-xs font-sans">えん</span>`;
+      },
+
+      pressDept(name, defaultPrice) {
+        const price = Number(this.inputBuf) > 0 ? Number(this.inputBuf) : defaultPrice;
+        this.addItem({ id: `dept-${name}-${price}`, name, price, image: '' });
+        this.inputBuf = '';
+        this.renderKeypad();
+      },
+
+      confirmManualEntry() {
+        const price = Number(this.inputBuf || 0);
+        if (price <= 0) {
+          SoundEngine.playError();
+          UI.toast('ねだんを いれてください', 'warn');
+          return;
+        }
+        this.addItem({ id: `manual-${price}`, name: 'しょうひん', price, image: '' });
+        this.inputBuf = '';
+        this.renderKeypad();
+      },
+
+      applyDiscount(type) {
+        if (this.cart.length === 0) { SoundEngine.playError(); return; }
+        SoundEngine.playKey();
+        if (this.discount && this.discount.type === type) {
+          this.discount = null;
+          UI.toast('わりびきを とりけしました');
+        } else {
+          this.discount = { type, label: type === 'percent10' ? '10%びき' : '50えんびき' };
+          UI.toast(`${this.discount.label} に しました`, 'success');
+        }
+        this.renderCart();
+      },
+
+      openDrawerOnly() {
+        SoundEngine.playDrawer();
+        UI.toast('れじを あけました');
+      },
+
+      changeQty(idx, delta) {
+        SoundEngine.playKey();
+        const item = this.cart[idx];
+        if (!item) return;
+        item.qty += delta;
+        if (item.qty <= 0) this.cart.splice(idx, 1);
+        if (this.cart.length === 0) this.discount = null;
+        this.renderCart();
+      },
+
+      removeItem(idx) {
+        SoundEngine.playKey();
+        this.cart.splice(idx, 1);
+        if (this.cart.length === 0) this.discount = null;
+        this.renderCart();
+      },
+
+      clearAll() {
+        if (this.cart.length === 0) return;
+        SoundEngine.playKey();
+        UI.dialog({
+          title: 'ぜんぶ けしますか？',
+          msg: 'おかいあげ りすと を すべて けします。',
+          buttons: [
+            { label: 'やめる', cls: 'key-gray' },
+            { label: 'ぜんぶけす', cls: 'key-red', onClick: () => this.reset() }
+          ]
+        });
+      },
+
+      calcTotals() {
+        let count = 0, subtotal = 0;
+        this.cart.forEach(i => { count += i.qty; subtotal += i.price * i.qty; });
+        let discountAmount = 0;
+        if (this.discount && subtotal > 0) {
+          if (this.discount.type === 'percent10') discountAmount = Math.floor(subtotal * 0.1);
+          else if (this.discount.type === 'yen50') discountAmount = Math.min(50, subtotal);
+        }
+        return { count, subtotal, discountAmount, total: Math.max(0, subtotal - discountAmount) };
+      },
+
+      renderCart(scrollBottom = false) {
+        const { count, discountAmount, total } = this.calcTotals();
+        document.getElementById('lcd-total-count').textContent = count;
+        document.getElementById('lcd-total-price').textContent = total.toLocaleString();
+        document.getElementById('btn-go-checkout').disabled = count === 0;
+
+        const dBadge = document.getElementById('lcd-discount-badge');
+        if (discountAmount > 0 && this.discount) {
+          dBadge.textContent = `${this.discount.label} (-¥${discountAmount.toLocaleString()})`;
+          dBadge.classList.remove('hidden');
+        } else {
+          dBadge.classList.add('hidden');
+        }
+
+        const list = document.getElementById('reg-cart-list');
+        if (this.cart.length === 0) {
+          list.innerHTML = `<div class="h-full flex items-center justify-center text-xs font-bold text-[#94A3B8] py-8">しょうひんは ありません</div>`;
+          return;
+        }
+
+        list.innerHTML = this.cart.map((item, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${item.image
+                ? `<img src="${item.image}" class="w-10 h-10 rounded object-cover border border-[#CBD5E1] shrink-0" />`
+                : `<div class="w-10 h-10 rounded bg-[#E2E8F0] flex items-center justify-center shrink-0">
+                     <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5 text-[#475569]"><path d="M6 9H18L19 20H5L6 9Z" stroke="currentColor" stroke-width="2"/><path d="M9 9V7C9 5.34 10.34 4 12 4C13.66 4 15 5.34 15 7V9" stroke="currentColor" stroke-width="2"/></svg>
+                   </div>`
+              }
+              <div class="min-w-0">
+                <div class="text-sm font-black text-[#1E293B] truncate">${item.name}</div>
+                <div class="font-mono-num text-xs text-[#475569]">
+                  ¥${item.price.toLocaleString()} × ${item.qty} = <strong class="text-[#1E293B]">¥${(item.price * item.qty).toLocaleString()}</strong>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="Register.changeQty(${idx}, -1)" class="w-7 h-7 rounded bg-white border border-[#CBD5E1] font-bold text-sm">−</button>
+              <button onclick="Register.changeQty(${idx}, 1)" class="w-7 h-7 rounded bg-white border border-[#CBD5E1] font-bold text-sm">＋</button>
+              <button onclick="Register.removeItem(${idx})" class="w-7 h-7 rounded bg-[#FEE2E2] border border-[#FCA5A5] text-[#DC2626] font-bold text-xs">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+        if (scrollBottom) list.scrollTop = list.scrollHeight;
+      }
+    };
+
+    /* ===========================================================
+       6. お支払いフロー
+       =========================================================== */
+    const Payment = {
+      totals: { subtotal: 0, discountAmount: 0, total: 0 },
+      deposit: 0,
+
+      open() {
+        this.totals = Register.calcTotals();
+        this.deposit = 0;
+        document.getElementById('pay-total-amount').textContent = this.totals.total.toLocaleString();
+        this.showView('select');
+      },
+
+      showView(name) {
+        ['select', 'cash', 'barcode', 'card', 'receipt'].forEach(v => {
+          document.getElementById(`pay-view-${v}`).classList.toggle('hidden', v !== name);
+        });
+        document.getElementById('pay-summary-bar').classList.toggle('hidden', name === 'receipt');
+      },
+
+      backToSelect() {
+        SoundEngine.playKey();
+        ScannerManager.stop();
+        this.showView('select');
+      },
+
+      async selectMethod(method) {
+        SoundEngine.playKey();
+        if (method === 'cash') {
+          this.deposit = 0;
+          this.renderCash();
+          this.showView('cash');
+        } else if (method === 'barcode') {
+          const all = await DB.getAll('barcodes');
+          const hasPay = all.some(i => i.type === 'payment');
+          document.getElementById('pay-barcode-empty-notice').classList.toggle('hidden', hasPay);
+          this.showView('barcode');
+          await ScannerManager.start('pay-video', (code) => this.onPayBarcode(code), { oneShot: true });
+        } else if (method === 'card') {
+          this.resetCardLeds();
+          this.showView('card');
+          await ScannerManager.start('pay-card-video', (code) => this.onCardBarcode(code), { oneShot: true });
+        }
+      },
+
+      // --- 現金 ---
+      addCash(val) { SoundEngine.playKey(); this.deposit += val; this.renderCash(); },
+      exactCash() { SoundEngine.playKey(); this.deposit = this.totals.total; this.renderCash(); },
+      resetCash() { SoundEngine.playKey(); this.deposit = 0; this.renderCash(); },
+      renderCash() {
+        document.getElementById('cash-deposit').textContent = this.deposit.toLocaleString();
+        const diff = this.deposit - this.totals.total;
+        const disp = document.getElementById('cash-change-display');
+        const btn = document.getElementById('btn-cash-ok');
+        if (diff >= 0) {
+          disp.textContent = `¥${diff.toLocaleString()}`;
+          disp.className = 'font-mono-num text-2xl sm:text-3xl font-bold text-[#15803D]';
+          btn.disabled = false;
+        } else {
+          disp.innerHTML = `<span class="text-sm font-sans mr-1">あと</span>¥${Math.abs(diff).toLocaleString()}`;
+          disp.className = 'font-mono-num text-xl sm:text-2xl font-bold text-[#DC2626]';
+          btn.disabled = true;
+        }
+      },
+      completeCash() {
+        SoundEngine.playDrawer();
+        this.showReceipt({ method: 'げんきん', deposit: this.deposit, change: this.deposit - this.totals.total });
+      },
+
+      // --- バーコード決済 ---
+      async onPayBarcode(code) {
+        const item = await DB.get('barcodes', code);
+        if (item && item.type === 'payment') {
+          await SoundEngine.playPaymentSound('barcode');
+          this.showReceipt({ method: 'ばーこーど', deposit: null, change: null });
+        } else {
+          SoundEngine.playError();
+          UI.toast('とうろくされた ばーこーどけっさい を みせてね', 'warn');
+          setTimeout(() => {
+            if (!document.getElementById('pay-view-barcode').classList.contains('hidden')) {
+              ScannerManager.start('pay-video', (c) => this.onPayBarcode(c), { oneShot: true });
+            }
+          }, 900);
+        }
+      },
+
+      // --- カード決済（バーコード or ICタッチ） ---
+      async onCardBarcode(code) {
+        const item = await DB.get('barcodes', code);
+        if (item && item.type === 'card') {
+          await SoundEngine.playPaymentSound('card');
+          this.showReceipt({ method: 'かーど', deposit: null, change: null });
+        } else {
+          SoundEngine.playError();
+          UI.toast('とうろくされた かーどけっさい を みせてね', 'warn');
+          setTimeout(() => {
+            if (!document.getElementById('pay-view-card').classList.contains('hidden')) {
+              ScannerManager.start('pay-card-video', (c) => this.onCardBarcode(c), { oneShot: true });
+            }
+          }, 900);
+        }
+      },
+
+      resetCardLeds() {
+        ['ic-led-1', 'ic-led-2', 'ic-led-3'].forEach(id => {
+          document.getElementById(id).className = 'w-2.5 h-2.5 rounded-full bg-[#475569]';
+        });
+      },
+
+      triggerCardTap() {
+        ScannerManager.stop();
+        const card = document.getElementById('ic-card-el');
+        card.classList.remove('ic-tapping');
+        void card.offsetWidth;
+        card.classList.add('ic-tapping');
+        ['ic-led-1', 'ic-led-2', 'ic-led-3'].forEach(id => {
+          document.getElementById(id).className = 'w-2.5 h-2.5 rounded-full bg-[#4ADE80] shadow-[0_0_8px_#4ADE80]';
+        });
+        SoundEngine.playPaymentSound('card');
+        setTimeout(() => this.showReceipt({ method: 'かーど', deposit: null, change: null }), 450);
+      },
+
+      // --- レシート ---
+      showReceipt({ method, deposit, change }) {
+        ScannerManager.stop();
+        this.showView('receipt');
+        const now = new Date(), pad = n => String(n).padStart(2, '0');
+        document.getElementById('receipt-date').textContent =
+          `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+        document.getElementById('receipt-lines').innerHTML = Register.cart.map(i => `
+          <div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span class="font-mono-num">¥${(i.price * i.qty).toLocaleString()}</span></div>
+        `).join('');
+
+        const dLine = document.getElementById('receipt-discount-line');
+        if (this.totals.discountAmount > 0) {
+          dLine.classList.remove('hidden');
+          document.getElementById('receipt-discount-val').textContent = `-¥${this.totals.discountAmount.toLocaleString()}`;
+        } else {
+          dLine.classList.add('hidden');
+        }
+
+        document.getElementById('receipt-total-val').textContent = `¥${this.totals.total.toLocaleString()}`;
+
+        const info = document.getElementById('receipt-pay-info');
+        const cBox = document.getElementById('receipt-change-box');
+        if (deposit !== null) {
+          info.innerHTML = `
+            <div class="flex justify-between"><span>おしはらい</span><span>${method}</span></div>
+            <div class="flex justify-between"><span>あずかり</span><span class="font-mono-num">¥${deposit.toLocaleString()}</span></div>
+            <div class="flex justify-between font-bold text-[#1E293B]"><span>おつり</span><span class="font-mono-num">¥${change.toLocaleString()}</span></div>
+          `;
+          document.getElementById('receipt-change-num').textContent = change.toLocaleString();
+          cBox.classList.remove('hidden');
+        } else {
+          info.innerHTML = `<div class="flex justify-between"><span>おしはらい</span><span>${method}</span></div>`;
+          cBox.classList.add('hidden');
+        }
+      }
+    };
+
+    /* ===========================================================
+       7. 保護者ゲート（ランダム足し算）
+       =========================================================== */
+    const ParentGate = {
+      answer: 0,
+      generate() {
+        const a = Math.floor(Math.random() * 60) + 18;
+        const b = Math.floor(Math.random() * 50) + 9;
+        this.answer = a + b;
+        document.getElementById('gate-question').textContent = `${a} + ${b} = ?`;
+        document.getElementById('gate-input').value = '';
+        document.getElementById('gate-error').classList.add('hidden');
+      },
+      press(d) {
+        SoundEngine.playKey();
+        const inp = document.getElementById('gate-input');
+        if (inp.value.length < 3) inp.value += d;
+      },
+      clear() { SoundEngine.playKey(); document.getElementById('gate-input').value = ''; },
+      submit() {
+        SoundEngine.playKey();
+        const val = Number(document.getElementById('gate-input').value);
+        if (val === this.answer) {
+          App.openSettings();
+        } else {
+          SoundEngine.playError();
+          const err = document.getElementById('gate-error');
+          err.innerHTML = '<ruby>答<rt>こた</rt></ruby>えが<ruby>違<rt>ちが</rt></ruby>います。もう<ruby>一度<rt>いちど</rt></ruby>お<ruby>試<rt>ため</rt></ruby>しください。';
+          err.classList.remove('hidden');
+          setTimeout(() => this.generate(), 900);
+        }
+      }
+    };
+
+    /* ===========================================================
+       8. 詳細設定
+       =========================================================== */
+    const Settings = {
+      imgDataUrl: '',
+      modalScanning: false,
+
+      async init() {
+        this.switchTab('barcodes');
+        await this.renderBarcodes();
+        await this.renderSoundStatuses();
+      },
+
+      switchTab(tab) {
+        ['barcodes', 'sounds', 'backup'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+          const btn = document.getElementById(`tab-btn-${t}`);
+          btn.className = t === tab
+            ? 'px-4 py-2 text-sm font-bold border-b-4 border-[#1D4ED8] text-[#1D4ED8] whitespace-nowrap'
+            : 'px-4 py-2 text-sm font-bold border-b-4 border-transparent text-[#1B2430] whitespace-nowrap';
+        });
+      },
+
+      async renderBarcodes() {
+        const items = await DB.getAll('barcodes');
+        const list = document.getElementById('settings-barcode-list');
+        if (items.length === 0) {
+          list.innerHTML = `<div class="bg-white rounded-xl border border-[#CBD5E1] p-6 text-center text-xs text-[#475569]"><ruby>登録<rt>とうろく</rt></ruby>されたバーコードはまだありません。</div>`;
+          return;
+        }
+        list.innerHTML = items.map(item => {
+          const badge = item.type === 'payment'
+            ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[#FEE2E2] text-[#991B1B]">バーコード<ruby>決済<rt>けっさい</rt></ruby></span>'
+            : item.type === 'card'
+            ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[#DBEAFE] text-[#1E3A8A]">カード<ruby>決済<rt>けっさい</rt></ruby></span>'
+            : '<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[#DCFCE7] text-[#14532D]"><ruby>商品<rt>しょうひん</rt></ruby></span>';
+
+          return `
+            <div class="bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] p-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                ${item.image
+                  ? `<img src="${item.image}" class="w-12 h-12 rounded-lg object-cover border border-[#CBD5E1] shrink-0" />`
+                  : `<div class="w-12 h-12 rounded-lg bg-[#F1F5F9] border border-[#CBD5E1] flex items-center justify-center shrink-0">
+                       <svg viewBox="0 0 24 24" fill="none" class="w-6 h-6 text-[#475569]">
+                         <line x1="5" y1="6" x2="5" y2="18" stroke="currentColor" stroke-width="2"/><line x1="9" y1="6" x2="9" y2="18" stroke="currentColor" stroke-width="2.5"/><line x1="14" y1="6" x2="14" y2="18" stroke="currentColor" stroke-width="1.8"/><line x1="18" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2.2"/>
+                       </svg>
+                     </div>`
+                }
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    ${badge}
+                    ${item.type === 'product' ? `<span class="text-sm font-bold text-[#1B2430] truncate">${item.name}</span>` : ''}
+                  </div>
+                  <div class="font-mono-num text-xs text-[#475569] truncate">${item.code}</div>
+                  ${item.type === 'product' ? `<div class="font-mono-num text-xs font-bold text-[#15803D]">¥${Number(item.price).toLocaleString()}</div>` : ''}
+                </div>
+              </div>
+              <button onclick="Settings.deleteBarcode('${item.code.replace(/'/g, "\\'")}')" class="key-btn key-gray px-3 py-1.5 rounded-lg text-xs font-bold text-[#DC2626] shrink-0">
+                <ruby>登録<rt>とうろく</rt></ruby><ruby>消去<rt>しょうきょ</rt></ruby>
+              </button>
+            </div>
+          `;
+        }).join('');
+      },
+
+      deleteBarcode(code) {
+        UI.dialog({
+          title: '<ruby>登録<rt>とうろく</rt></ruby><ruby>消去<rt>しょうきょ</rt></ruby>',
+          msg: `コード「${code}」を<ruby>消去<rt>しょうきょ</rt></ruby>しますか？`,
+          buttons: [
+            { label: 'キャンセル', cls: 'key-gray' },
+            { label: '<ruby>消去<rt>しょうきょ</rt></ruby>', cls: 'key-red', onClick: async () => { await DB.delete('barcodes', code); await this.renderBarcodes(); UI.toast('消去しました'); } }
+          ]
+        });
+      },
+
+      confirmClearAllBarcodes() {
+        UI.dialog({
+          title: '<ruby>全件<rt>ぜんけん</rt></ruby><ruby>消去<rt>しょうきょ</rt></ruby>',
+          msg: '<ruby>登録<rt>とうろく</rt></ruby>されているすべてのバーコードを<ruby>消去<rt>しょうきょ</rt></ruby>しますか？',
+          buttons: [
+            { label: 'キャンセル', cls: 'key-gray' },
+            { label: 'すべて<ruby>消去<rt>しょうきょ</rt></ruby>', cls: 'key-red', onClick: async () => { await DB.clear('barcodes'); await this.renderBarcodes(); UI.toast('すべて消去しました'); } }
+          ]
+        });
+      },
+
+      openBarcodeModal() {
+        document.getElementById('form-code').value = '';
+        document.getElementById('form-type').value = 'product';
+        document.getElementById('form-name').value = '';
+        document.getElementById('form-price').value = '';
+        this.clearFormImage();
+        this.onFormTypeChange();
+        this.modalScanning = false;
+        document.getElementById('modal-cam-wrap').classList.add('hidden');
+        document.getElementById('modal-barcode').classList.remove('hidden');
+      },
+
+      closeBarcodeModal() {
+        ScannerManager.stop();
+        this.modalScanning = false;
+        document.getElementById('modal-barcode').classList.add('hidden');
+      },
+
+      onFormTypeChange() {
+        const type = document.getElementById('form-type').value;
+        document.getElementById('form-product-area').classList.toggle('hidden', type !== 'product');
+      },
+
+      async toggleModalScan() {
+        const wrap = document.getElementById('modal-cam-wrap');
+        if (this.modalScanning) {
+          ScannerManager.stop();
+          wrap.classList.add('hidden');
+          this.modalScanning = false;
+          return;
+        }
+        wrap.classList.remove('hidden');
+        this.modalScanning = true;
+        await ScannerManager.start('modal-video', (code) => {
+          SoundEngine.playScan();
+          document.getElementById('form-code').value = code;
+          wrap.classList.add('hidden');
+          this.modalScanning = false;
+          UI.toast('バーコードを読み取りました', 'success');
+        }, { oneShot: true });
+      },
+
+      onImageSelected(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX = 220;
+            let w = img.width, h = img.height;
+            if (w > h && w > MAX) { h *= MAX / w; w = MAX; }
+            else if (h > MAX) { w *= MAX / h; h = MAX; }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            this.imgDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            const prev = document.getElementById('form-img-preview');
+            prev.src = this.imgDataUrl;
+            prev.classList.remove('hidden');
+            document.getElementById('btn-img-clear').classList.remove('hidden');
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      },
+
+      clearFormImage() {
+        this.imgDataUrl = '';
+        document.getElementById('form-img-file').value = '';
+        document.getElementById('form-img-preview').classList.add('hidden');
+        document.getElementById('btn-img-clear').classList.add('hidden');
+      },
+
+      async saveBarcode() {
+        const code = document.getElementById('form-code').value.trim();
+        const type = document.getElementById('form-type').value;
+        if (!code) { UI.toast('バーコードの内容を入力してください', 'error'); return; }
+        const record = { code, type, name: '', price: 0, image: '' };
+        if (type === 'product') {
+          const name = document.getElementById('form-name').value.trim();
+          const priceStr = document.getElementById('form-price').value;
+          const price = Number(priceStr);
+          if (!name || priceStr === '' || isNaN(price)) {
+            UI.toast('商品名と値段を入力してください', 'error');
+            return;
+          }
+          record.name = name; record.price = price; record.image = this.imgDataUrl;
+        }
+        await DB.put('barcodes', record);
+        this.closeBarcodeModal();
+        await this.renderBarcodes();
+        UI.toast('登録しました', 'success');
+      },
+
+      async renderSoundStatuses() {
+        for (const kind of ['barcode', 'card']) {
+          const saved = await DB.get('sounds', kind);
+          const el = document.getElementById(`sound-status-${kind}`);
+          if (saved && saved.fileName) el.textContent = saved.fileName;
+          else el.innerHTML = '<ruby>初期<rt>しょき</rt></ruby><ruby>音<rt>おん</rt></ruby>';
+        }
+      },
+
+      async uploadSound(kind, input) {
+        const file = input.files[0];
+        if (!file) return;
+        await DB.put('sounds', { id: kind, fileName: file.name, mimeType: file.type, blob: file });
+        input.value = '';
+        await this.renderSoundStatuses();
+        UI.toast('決済音を変更しました', 'success');
+      },
+
+      async resetSound(kind) {
+        await DB.delete('sounds', kind);
+        await this.renderSoundStatuses();
+        UI.toast('初期音に戻しました');
+      },
+
+      blobToDataUrl(blob) {
+        return new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onloadend = () => res(r.result);
+          r.onerror = rej;
+          r.readAsDataURL(blob);
+        });
+      },
+      dataUrlToBlob(dataUrl, mime) {
+        const bin = atob(dataUrl.split(',')[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return new Blob([arr], { type: mime || 'application/octet-stream' });
+      },
+
+      async exportBackup() {
+        try {
+          const barcodes = await DB.getAll('barcodes');
+          const soundsRaw = await DB.getAll('sounds');
+          const sounds = [];
+          for (const s of soundsRaw) {
+            if (s.blob) sounds.push({ id: s.id, fileName: s.fileName, mimeType: s.mimeType, dataUrl: await this.blobToDataUrl(s.blob) });
+          }
+          const json = JSON.stringify({ app: 'REAL_REGISTER', version: 2, exportedAt: new Date().toISOString(), barcodes, sounds });
+          const blob = new Blob([json], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `real_register_backup_${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          UI.toast('バックアップを書き出しました', 'success');
+        } catch (e) {
+          UI.toast('書き出しに失敗しました', 'error');
+        }
+      },
+
+      async onImportFileSelect(input) {
+        const file = input.files[0];
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          if (!Array.isArray(data.barcodes)) throw new Error('Invalid');
+          const modeEl = document.querySelector('input[name="import-mode"]:checked');
+          const overwrite = modeEl && modeEl.value === 'overwrite';
+          if (overwrite) {
+            await DB.clear('barcodes');
+            await DB.clear('sounds');
+          }
+          for (const item of data.barcodes) await DB.put('barcodes', item);
+          if (Array.isArray(data.sounds)) {
+            for (const s of data.sounds) {
+              await DB.put('sounds', { id: s.id, fileName: s.fileName, mimeType: s.mimeType, blob: this.dataUrlToBlob(s.dataUrl, s.mimeType) });
+            }
+          }
+          await this.renderBarcodes();
+          await this.renderSoundStatuses();
+          UI.toast('データを復元しました', 'success');
+        } catch (e) {
+          UI.toast('ファイルを読み込めませんでした', 'error');
+        } finally {
+          input.value = '';
+        }
+      },
+
+      downloadIcon(size) {
+        if (!window.__APP_ICONS__) return;
+        const url = size === 512 ? window.__APP_ICONS__.icon512 : window.__APP_ICONS__.icon180;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `real_register_icon_${size}x${size}.png`;
+        a.click();
+      }
+    };
+
+    /* ===========================================================
+       9. アプリ画面遷移・初期化
+       =========================================================== */
+    const App = {
+      show(id) {
+        ['screen-home', 'screen-register', 'screen-payment', 'screen-gate', 'screen-settings'].forEach(s => {
+          document.getElementById(s).classList.toggle('hidden', s !== id);
+        });
+      },
+
+      async goToRegister() {
+        SoundEngine.playKey();
+        this.show('screen-register');
+        Register.renderCart();
+        await ScannerManager.start('reg-video', Register.onBarcodeDetected, { oneShot: false });
+      },
+
+      goToPayment() {
+        SoundEngine.playKey();
+        ScannerManager.stop();
+        Payment.open();
+        this.show('screen-payment');
+      },
+
+      async backToRegister() {
+        SoundEngine.playKey();
+        ScannerManager.stop();
+        this.show('screen-register');
+        await ScannerManager.start('reg-video', Register.onBarcodeDetected, { oneShot: false });
+      },
+
+      async nextCustomer() {
+        SoundEngine.playKey();
+        Register.reset();
+        this.show('screen-register');
+        await ScannerManager.start('reg-video', Register.onBarcodeDetected, { oneShot: false });
+      },
+
+      openParentGate() {
+        SoundEngine.playKey();
+        ScannerManager.stop();
+        ParentGate.generate();
+        this.show('screen-gate');
+      },
+
+      async openSettings() {
+        this.show('screen-settings');
+        await Settings.init();
+      },
+
+      exitToHome() {
+        SoundEngine.playKey();
+        ScannerManager.stop();
+        Register.reset();
+        this.show('screen-home');
+      },
+
+      updateClock() {
+        const now = new Date(), pad = n => String(n).padStart(2, '0');
+        const el = document.getElementById('pos-clock');
+        if (el) el.textContent = `${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (window.__APP_ICONS__) {
+        const homeIcon = document.getElementById('home-app-icon');
+        const setIcon = document.getElementById('settings-app-icon');
+        if (homeIcon) homeIcon.src = window.__APP_ICONS__.icon180;
+        if (setIcon) setIcon.src = window.__APP_ICONS__.icon180;
+      }
+      await DB.init();
+      App.updateClock();
+      setInterval(() => App.updateClock(), 15000);
+      document.getElementById('gate-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') ParentGate.submit();
+      });
+    });
+  </script>
+</body>
+</html>
